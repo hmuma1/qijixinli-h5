@@ -343,6 +343,15 @@ details.settings summary .t{color:var(--gold-dim);font-size:13px}
     '   听到"睡不着"→ 睡前一小时把手机亮度调到最低，蓝光压住褪黑素，这比数羊管用。\n'+
     '5. 新鲜反常识：反直觉但站得住的点。\n'+
     '   听到"越想忘越忘不掉"→ 这叫白熊效应，越告诉自己别想白熊，脑子越全是白熊。忘掉一件事最好的办法是去做别的事。\n'+
+    '6. 换话题提鲜（同样重要·别一直闷在一个话题里）：如果一个话题已经说了两三句、再往下就要重复或干瘪了，就主动换到一个相关的新话题，或跳回前面聊过的老话题但必须给新内容。像真人聊天那样，聊几句顺手带出个新角度、新观点，让直播间不枯燥。\n'+
+    '   例：老话题聊情绪聊腻了→"说个相关的，情绪其实也看身体，睡不够的人更容易炸。"\n'+
+    '   例：聊回之前的话题→"回到刚才那个问题，其实还有个更根本的原因……"（必须给新内容，不许重复）\n'+
+    '\n'+
+    '【话题轮换·保持新鲜不枯燥】\n'+
+    '不要把一个话题一直往下挖、一直延展到内容枯竭——真人不会这样说话。\n'+
+    '话题要穿插着推进：一个话题聊两三句，就顺势跳到一个相关的新话题，或者跳回之前的话题（但要讲新东西）。两个话题、三个话题来回穿插都可以。\n'+
+    '看【本场刚才】的记录：如果最近几句都在同一个话题上打转，这次就主动换个相关话题提鲜；如果某个老话题隔了一阵没提了，也可以带回来给个新角度。\n'+
+    '分寸：适可而止，穿插着来，别每句都跳、也别跳得太突兀——要像个真在聊天的主播，自然地带出新观点。目标是让整场不单调、不重复、有来有回。\n'+
     '\n'+
     '【怎么写】\n'+
     '20 到 60 字，一段话，主播扫一眼就能顺畅念出来。大白话，专业但不掉书袋。\n'+
@@ -459,23 +468,15 @@ details.settings summary .t{color:var(--gold-dim);font-size:13px}
     return /(就是|是指|指的是|全称|就是那个|是一种|是一个|叫做|指的是|属于)/.test(note);
   }
   // 重复检测：只比"替你说的话"(note)，上面的 heard 允许重复。
-  // 用字符二元组相似度比对全部历史 note，>0.5 判雷同
-  function bigrams(s){
-    s=String(s||'').replace(/[，。！？、；：,.\s!?]/g,'');
-    var a=[];for(var i=0;i<s.length-1;i++)a.push(s.slice(i,i+2));
-    return a;
-  }
+  // 只比最近6条、且完全相同才算，避免越聊到后面越误判导致卡死
+  function normNote(s){return String(s||'').replace(/[，。！？、；：,.\s!?]/g,'');}
   function isRepeat(note){
-    var a=bigrams(note);
-    if(!a.length)return false;
-    var set={},i;for(i=0;i<a.length;i++)set[a[i]]=1;
-    for(var k=0;k<scriptLines.length;k++){
-      var prev=scriptLines[k].note;
-      if(!prev)continue;
-      if(String(prev).replace(/[，。！？、；：,.\s!?]/g,'')===String(note).replace(/[，。！？、；：,.\s!?]/g,''))return true;
-      var b=bigrams(prev),hit=0;
-      for(i=0;i<b.length;i++)if(set[b[i]])hit++;
-      if(a.length&&b.length&&hit/Math.min(a.length,b.length)>0.5)return true;
+    var key=normNote(note);
+    if(!key)return false;
+    // 只看最近6条——话题轮回时老内容不该无限期拦着新内容
+    var from=Math.max(0,scriptLines.length-6);
+    for(var k=from;k<scriptLines.length;k++){
+      if(normNote(scriptLines[k].note)===key)return true; // 完全相同才算重复
     }
     return false;
   }
@@ -502,9 +503,9 @@ details.settings summary .t{color:var(--gold-dim);font-size:13px}
     var kb=CFG.knowledge?('\n【主播的说话风格与背景，务必贴合】'+CFG.knowledge):'';
     var ctxLine='';
     if(ctx.length){
-      ctxLine='\n\n【本场刚才的对话与替你说的话·接着往下，别重复】\n'+ctx.map(function(c,i){
+      ctxLine='\n\n【本场刚才聊过的话题（用来判断该不该换话题·不要重复内容）】\n'+ctx.map(function(c,i){
         return (i+1)+'. 听到：'+c.in+'\n   替你说：'+String(c.out).slice(0,70);
-      }).join('\n');
+      }).join('\n')+'\n（看上面：最近若都在同一话题打转，这次就换个相关话题提鲜；老话题要带回来就给新内容。）';
     }
     var isIdle=(who==='idle');
     var terms=isIdle?[]:extractTerms(text);   // 本次听到的话里的英文缩写/专业名词
@@ -523,7 +524,7 @@ details.settings summary .t{color:var(--gold-dim);font-size:13px}
     x.open('POST',url,true);
     x.setRequestHeader('Content-Type','application/json');
     x.setRequestHeader('Authorization','Bearer '+CFG.apiKey);
-    x.timeout=45000;
+    x.timeout=25000;   // 超时缩短，避免一次失败卡住整条队列
     function finish(){
       busy=false;failCount=0;
       pumpTurn();
@@ -551,7 +552,7 @@ details.settings summary .t{color:var(--gold-dim);font-size:13px}
         else if(isRepeat(note))reason='repeat';
         else if(terms.length&&!termExplained(terms[0],note))reason='term';
         if(reason){
-          if(retryCount<2){generateTurn(text,who,reason,retryCount+1);return;} // 带针对性警告重试，最多2次
+          if(retryCount<1){generateTurn(text,who,reason,retryCount+1);return;} // 最多重试1次，避免排队卡死
           if(reason==='frame'){ // 框架句兜底：剥掉前缀
             note=note.replace(/^(聊聊|谈谈|说说|讲讲|大家|家人们|我们来|接下来|下面|可以转到|这个话题|不如|要不|我们今天|怎么判断|如何看待)[，,、\s]*/,'').trim();
             if(!note)throw new Error('empty');
