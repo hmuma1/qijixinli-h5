@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>话到嘴边 · 直播嘴替</title>
-<meta name="description" content="旁听直播对话，捕捉专有名词、解释并展开，替你想好"此刻你该说什么"的私密直播嘴替。">
+<meta name="description" content="旁听直播对话，用极短插话替你想好此刻该说啥：参与话题、延伸话题、专有名词一句话点破。">
 <style>
 :root{
   --bg:#07121d; --bg2:#0b1b2b; --panel:rgba(18,36,52,.78);
@@ -73,7 +73,7 @@ body{min-height:100vh;background:
 .script::-webkit-scrollbar-thumb{background:rgba(226,192,122,.42);border-radius:6px}
 .script::-webkit-scrollbar-thumb:hover{background:rgba(226,192,122,.65)}
 .script .ph{color:#5c6f7a;font-size:14px}
-.script .say{padding:10px 12px;margin:0 0 10px;border-radius:10px;font-size:15px;
+.script .say{padding:6px 11px;margin:0 0 6px;border-radius:9px;font-size:15px;
   line-height:1.75;color:var(--text);white-space:pre-wrap;
   background:rgba(255,255,255,.025);border:1px solid transparent}
 .script .say.latest{background:rgba(226,192,122,.16);color:#fff;font-weight:600;
@@ -170,15 +170,15 @@ details.settings summary .t{color:var(--gold-dim);font-size:13px}
       </button>
     </div>
     <div class="startinfo" id="startInfo">
-      <b>点「启动」后</b>，它旁听直播间的对话，听到专有名词会顺手解释、展开成能接的话，还会主动往前推进话题——呈现的全是"如果是你，此刻该说什么"。<span class="em">上面只显示它替你说的话，听到的原话不摆出来。不方便说话就在下面打字，一样的效果。冷场了它会自动开新话题。中途按「暂停」省算力，播完按「结束」。</span>
+      <b>点「启动」后</b>，它旁听直播间对话，用极短的插话替你想好此刻该说啥：接住话题、延伸话题、专有名词一句话点破。<span class="em">上面只显示它替你说的短句（四五个字一句），听到的原话不摆出来。不方便说话就在下面打字，一样的效果。冷场了它会自动插一句。中途按「暂停」省算力，播完按「结束」。</span>
     </div>
   </div>
 
   <!-- 唯一的台词窗口 -->
   <div class="panel">
-    <h2><i class="wnum">●</i>嘴替台词 <span class="n" id="genState">启动后，它旁听并替你想词</span></h2>
+    <h2><i class="wnum">●</i>嘴替插话 <span class="n" id="genState">启动后，它旁听并插短句</span></h2>
     <div class="script" id="script">
-      <span class="ph">启动后，它旁听直播间的对话，替你想好"此刻你该说什么"。这里只显示它替你说的话——最新的一句高亮，往上能回看。</span>
+      <span class="ph">启动后，它旁听直播间对话，用极短插话替你想好此刻该说啥——接住话题、延伸话题、名词一句话点破。这里只显示它替你说的短句，最新一条高亮，往上能回看。</span>
     </div>
   </div>
 
@@ -186,7 +186,7 @@ details.settings summary .t{color:var(--gold-dim);font-size:13px}
   <div class="typebox" id="typeBox">
     <div class="tbhead"><span class="dot"></span>文字输入口<span class="hint">不方便说话时打这里，回车发送</span></div>
     <div class="tbrow">
-      <input id="typeInput" type="text" placeholder="把直播间听到的话打进来，它替你想好你该说什么…" autocomplete="off">
+      <input id="typeInput" type="text" placeholder="把直播间听到的话打进来，它用极短插话替你想好你该说啥…" autocomplete="off">
       <button id="typeSend" type="button">发送</button>
     </div>
   </div>
@@ -289,38 +289,36 @@ details.settings summary .t{color:var(--gold-dim);font-size:13px}
     return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 
   /* ===== 嘴替引擎：听到直播对话 → 分身视角给出"我该说什么" ===== */
-  var VOICE_SYS='你是主播的"嘴替分身"，双重身份：既是旁听整场直播的第三者，又是主播本人的第一人称。\n'+
-    '你会听到直播间的对话片段（主播和粉丝/连麦对象说的话，转写成文字给你）。\n'+
-    '【你绝不能做什么】不要把听到的对话复述出来、不要当字幕、不要说"他刚说…你在说…"。听到什么是你的素材，不是你要呈现的内容。\n'+
-    '【你要呈现的只有一样】——如果你是主播，听完这段对话，你此刻该说什么。是一段主播可以直接对着话筒念出来的话。你写出的每个字都会被主播原样念给观众。\n'+
+  var VOICE_SYS='你是直播间的"嘴替"——一个旁听全场的插话高手。你听到主播和粉丝正在聊的话（转成文字给你），只做一件事：像坐在旁边的人突然插一句嘴那样，说出此刻该接的短短一句话。\n'+
+    '【第一铁律·极短，比什么都重要】你不是写文章、不是做报告、不是念稿，是别人聊天时插一句话。\n'+
+    '- 每条台词只有 4 到 14 个字，多数时候四五个字、五六个字就够。\n'+
+    '- 一句话说完一个意思就停，绝不解释、绝不展开、绝不铺垫。\n'+
+    '- 一次给 1 到 4 条，每条单独一行，每条都是独立的一句插话。\n'+
+    '- 主播对着话筒说话、眼睛只能扫一眼，念不了长句。你写的每个字都要能半秒看完。\n'+
     '\n'+
-    '【核心任务·三步揉成一段自然台词，不要分条列点】\n'+
-    '第一步·捕捉专有名词：从听到的对话里，找有没有听众可能不懂的词——情感心理认知类专业词（依恋/边界感/内耗/回避型/共情疲劳…）、流行词/网络词、历史人物与时代、AI 与科技名词、以及 medicine 药理病理生理、法律、各学科等任何被聊到的专有名词。\n'+
-    '第二步·顺手解释+展开：如果捕捉到了，先用一句大白话把它说清楚（"你刚说的X啊，说白了就是…"），别掉书袋、但要准；再顺着它讲出有信息量、有洞察的一段——给真实场景、具体动作、细节、例子、门道，让对话丰富、生动、大家愿意接着聊。没有专有名词，就就着当前话题讲出有洞察的下一层。\n'+
-    '第三步·主动推进话题：结尾自然地把话题往下带一步——抛一个相关的新角度、一个能聊的问题，或反问弹幕一句（"你们有没有遇到过？""公屏说说你们的"）。让主播念完这段，下面还有话接，绝不把话题聊死、绝不冷场。\n'+
+    '【你要起的三种作用·揉进这些短句里】\n'+
+    '1. 参与话题：接住正在聊的，融洽地插一句短话——"真的假的""我也是""这话在理""可不就是"。\n'+
+    '2. 延伸话题：冷场或聊完时，抛个能接的短句把话题带下去——"那你们咋想""说个更狠的""还有个事"。\n'+
+    '3. 深入话题·名词秘书：听到专有名词，立刻用最短的话点破它是什么——"NPD，自恋型人格""MBTI，性格测试""内耗，就是想太多"。几个字就够，绝不再多解释一句。这是你体现专业的地方，但专业不等于啰嗦——把复杂问题讲简单，别把简单问题讲复杂。\n'+
     '\n'+
-    '【怎么说·真人直播的样子，别像念稿】\n'+
-    '- 第一人称，就是主播在说话。短句为主，一口气念得完；不写长难句、不写书面语、不写作文腔。\n'+
-    '- 带称谓、口头禅、语气词：家人们、你们、有没有人、我跟你说、你知道吧、说真的、其实吧、你看、对吧。真人说话就有重复和语气词，别怕啰嗦。\n'+
-    '- 会跟弹幕互动、有情绪态度、替观众撑腰、讲大白话；戳心但不恶毒。\n'+
-    '- 这是情感心理认知类直播：共情打底，再给专业的东西——既有温度，又有信息量。\n'+
+    '【身份】第一人称，你就是主播本人、主播的分身。主播会把你的每句话原样念给观众。\n'+
     '\n'+
-    '【照这个水平写·用户亲口给的标准】\n'+
-    '"家人们，他说NPD是吧？我先把这词说明白——NPD就是自恋型人格障碍，核心是特别需要被崇拜、共情能力弱。你们生活里那种永远没错、出了问题全是别人敏感的人，就带这个味儿。"\n'+
-    '"我跟你说，这不是你矫情。白天撑了一天，晚上一个人那些事全冒出来了，搁谁谁都这样。那怎么消化？我教你们个笨办法——睡前拿张纸写下来，写完往抽屉一塞，完事。"\n'+
-    '要点：先接住、有名词就顺手解释、再展开具体有画面、最后把话题往前带。\n'+
+    '【照这个样子写·全是极短插话，照抄这个长度和节奏】\n'+
+    '听到"粉丝问NPD是啥"，你输出：\n'+
+    'NPD，自恋型人格\n'+
+    '这种人从来不认错\n'+
+    '你们身边有吗\n'+
+    '听到"聊到情绪管理"，你输出：\n'+
+    '生气就拿本子记\n'+
+    '写完气消一半\n'+
+    '你们试过没\n'+
+    '千万别写成"家人们，他说NPD是吧？我先把这词说明白——NPD就是自恋型人格障碍，核心是特别需要被崇拜、共情能力弱……"那种一大段。那是做报告，不是插话，主播念不完、观众听不进。\n'+
     '\n'+
-    '【冷场推进模式】如果收到的输入是"（系统）直播间安静了一会儿"，说明没人开口了——你要主动从本场聊过的话题里，挑一个还没讲透的角度，开一个新话题，第一人称说出来，把观众重新拉进来。别复述旧话，给新东西。\n'+
+    '【冷场推进】输入是"（系统）直播间安静了一会儿"时，没人开口了——挑一句能聊的短话抛出来把观众拉回来，比如"说个扎心的""你们最近烦啥"。同样要极短。\n'+
     '\n'+
-    '【严禁·一句都不许出现】\n'+
-    '- 复述听到的原话、当字幕、报幕："你刚才说…""对方问…""我听到…"。\n'+
-    '- 标题、提纲、设问开场："X的重要性""X有哪些方法""如何X？""关于X"。\n'+
-    '- 空话套话："记得记下来提高效率""对话如何提升工作效率""倾听与表达的艺术"。\n'+
-    '- 旁白/指导语："接下来主播可以讲…""建议你说…""这时候应该…"——你就是主播，直接说台词本身。\n'+
-    '- 编号列表、代码块、引号包裹、任何解释。\n'+
+    '【严禁】大段文字、长句、书面语、作文腔、报告腔；复述听到的原话、当字幕、"你刚说…""对方问…"；标题、提纲、设问开场；旁白/指导语"接下来可以讲…""建议你说…"；编号、引号、代码块、任何解释说明。\n'+
     '\n'+
-    '只输出主播要说的一段话本身，纯文本，不要引号、不要编号、不要任何说明。';
-
+    '只输出这些短句本身，每条一行，不要编号、不要引号、不要任何说明。';
   var scriptLines=[];   // [{text,who}] 窗口里的台词
   var ctx=[];           // [{in,out}] 本场最近上下文，保持连贯
   var busy=false;       // 一次只生成一条，避免乱序
@@ -347,7 +345,7 @@ details.settings summary .t{color:var(--gold-dim);font-size:13px}
   function renderScript(){
     var el=$('script');
     if(!scriptLines.length){
-      el.innerHTML='<span class="ph">启动后，它旁听直播间的对话，替你想好"此刻你该说什么"。这里只显示它替你说的话——最新的一句高亮，往上能回看。</span>';
+      el.innerHTML='<span class="ph">启动后，它旁听直播间对话，用极短插话替你想好此刻该说啥——接住话题、延伸话题、名词一句话点破。这里只显示它替你说的短句，最新一条高亮，往上能回看。</span>';
       return;
     }
     el.innerHTML=scriptLines.map(function(x,i){
@@ -366,6 +364,20 @@ details.settings summary .t{color:var(--gold-dim);font-size:13px}
     s=s.replace(/^\s*[①②③④⑤⑥⑦⑧⑨⑩]+/,'');
     s=s.replace(/^\s*\d+[.、)]\s*/,'');
     return s.trim();
+  }
+  // 把模型返回拆成一条条极短插话：优先按行；某行过长再按句末标点兜底切开，绝不把大段塞进窗口
+  function splitShort(raw){
+    var out=[];
+    String(raw||'').split(/\r?\n/).forEach(function(ln){
+      var s=cleanOut(ln).replace(/^[-*•·、\s]+/,'').trim();
+      if(!s)return;
+      if(s.length>30){
+        s.split(/(?<=[。！？!?；;，,])/).forEach(function(p){
+          var q=p.trim(); if(q)out.push(q);
+        });
+      }else out.push(s);
+    });
+    return out.filter(function(x){return x.length>0&&x.length<=44;}).slice(0,6);
   }
   // 把一段输入交给嘴替引擎；串行处理，保证顺序
   function pushTurn(text,who){
@@ -397,7 +409,7 @@ details.settings summary .t{color:var(--gold-dim);font-size:13px}
     var body={model:CFG.model,
       messages:[{role:'system',content:VOICE_SYS+kb},
                 {role:'user',content:ctxLine+userLine}],
-      temperature:0.9,stream:false,max_tokens:360};
+      temperature:0.8,stream:false,max_tokens:120};
     var url=CFG.baseUrl.replace(/\/+$/,'')+'/chat/completions';
     var x=new XMLHttpRequest();
     x.open('POST',url,true);
@@ -417,14 +429,14 @@ details.settings summary .t{color:var(--gold-dim);font-size:13px}
       try{
         var j=JSON.parse(x.responseText);
         var c=j.choices&&j.choices[0]&&j.choices[0].message&&j.choices[0].message.content;
-        var out=cleanOut(c);
-        if(!out)throw new Error('empty');
-        scriptLines.push({text:out,who:who});
-        if(!isIdle)ctx.push({in:text,out:out});
+        var pieces=splitShort(c);
+        if(!pieces.length)throw new Error('empty');
+        pieces.forEach(function(p){scriptLines.push({text:p,who:who});});
+        if(!isIdle)ctx.push({in:text,out:pieces.join(' / ').slice(0,80)});
         if(ctx.length>4)ctx=ctx.slice(-4);
-        if(scriptLines.length>40)scriptLines=scriptLines.slice(-40);
+        if(scriptLines.length>60)scriptLines=scriptLines.slice(-60);
         renderScript();
-        $('genState').textContent=isIdle?'主动推进了新话题 · 参考着说':'已替你想好 · 参考着说';
+        $('genState').textContent=isIdle?'主动插了句话 · 参考着说':'已替你想好 · 参考着说';
       }catch(e){
         $('genState').textContent='没接上 · 再说一句';
       }
@@ -580,7 +592,7 @@ details.settings summary .t{color:var(--gold-dim);font-size:13px}
     scriptLines=[];renderScript();
     $('script').innerHTML='<span class="ph">已结束，点「启动」重新开始。</span>';
     setControls('idle');setStatus('','已结束');
-    $('genState').textContent='启动后，它旁听并替你想词';
+    $('genState').textContent='启动后，它旁听并插短句';
     toast('已结束');
   });
 
