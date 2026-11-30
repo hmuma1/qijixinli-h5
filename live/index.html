@@ -36,6 +36,10 @@ body{min-height:100vh;background:
 .status.live .led{background:var(--cyan);box-shadow:0 0 12px var(--cyan);animation:breathe 2s infinite}
 .status.ok .led{background:#6cc98a;box-shadow:0 0 10px #6cc98a}
 .status .sep{opacity:.35}
+.status .lvl{display:inline-flex;align-items:center;gap:5px;margin-left:auto;font-size:11px}
+.status .lvl .bar{width:54px;height:6px;border-radius:4px;background:rgba(255,255,255,.08);overflow:hidden}
+.status .lvl .bar i{display:block;height:100%;width:0%;border-radius:4px;background:var(--cyan);transition:width .2s}
+.status .lvl .bar i.hot{background:var(--gold)}
 @keyframes breathe{50%{opacity:.4}}
 
 .startrow{display:flex;align-items:center;gap:18px;background:var(--panel);
@@ -157,6 +161,7 @@ details.settings summary .t{color:var(--gold-dim);font-size:13px}
     <span id="statusText">未启动</span>
     <span class="sep">·</span>
     <span id="apiState">AI 未配置</span>
+    <span class="lvl" id="micLvlBox" style="display:none"><span id="micLvlText">收音</span><span class="bar"><i id="micLvlBar"></i></span></span>
   </div>
 
   <div class="startrow">
@@ -284,6 +289,15 @@ details.settings summary .t{color:var(--gold-dim);font-size:13px}
   function setStatus(cls,text){
     var b=$('statusBar');b.className='status'+(cls?' '+cls:'');
     if(text)$('statusText').textContent=text;
+  }
+  // 实时麦克风电平：让用户一眼看到声音有没有进来
+  function updateMicLevel(rms){
+    var box=$('micLvlBox');if(!box)return;
+    box.style.display='inline-flex';
+    var pct=Math.min(100,Math.round(rms*1200)); // 放大到可见范围
+    var bar=$('micLvlBar');bar.style.width=pct+'%';
+    if(pct>60)bar.classList.add('hot');else bar.classList.remove('hot');
+    $('micLvlText').textContent=rms>VOICE_RMS?('收音 '+pct+'%'):(pct>0?'很轻':'无声');
   }
   var toastTimer;
   function toast(msg,ms){
@@ -569,7 +583,9 @@ details.settings summary .t{color:var(--gold-dim);font-size:13px}
   var started=false,paused=false;
   var pcmChunks=[],segmentHasVoice=false,segAudioMs=0,silenceAudioMs=0;
   var asrSeq=0,asrDone=0,asrResults={};
-  var frameMs=0,SILENCE_MS=500,MAX_SEG_MS=7000,VOICE_RMS=0.008;
+  var frameMs=0,SILENCE_MS=500,MAX_SEG_MS=7000,VOICE_RMS=0.004;
+  var micLevelMax=0,levelTick=0;   // 实时电平：让用户看到声音有没有进来
+  var lastAnySoundAt=0;            // 最近一次有任何声音的时间，用于兜底切段
 
   function encodeWAV(chunks,rate){
     var len=0,i;for(i=0;i<chunks.length;i++)len+=chunks[i].length;
@@ -596,20 +612,27 @@ details.settings summary .t{color:var(--gold-dim);font-size:13px}
     return fetch(ASR_URL,{method:'POST',headers:{'Authorization':'Bearer '+CFG.apiKey},body:fd})
       .then(function(r){if(!r.ok)throw new Error('识别服务 '+r.status);return r.json();})
       .then(function(j){
-        var t=(j.text||'').replace(/\s+/g,' ').trim();
-        // 第一层：SenseVoice 的音频事件标签——整段是背景音乐/唱歌，直接丢掉
-        // 保留真人说话的标签（Speech），剥掉标签本身再送后续
-        var musicTag=/<\|(BGM|Music|Singing)\|>|(?:^|\[)(?:背景音乐|音乐|歌声|唱歌|歌曲)(?:\]|$)/i;
-        var speechTag=/<\|Speech\|>/i;
-        if(musicTag.test(t)&&!speechTag.test(t))t='';   // 纯音乐/歌声，没人说话
-        t=t.replace(/<\|(?:zh|en|ja|ko|yue|Speech|Music|BGM|Singing|NEUTRAL|HAPPY|SAD|ANGRY|FEARFUL|DISGUSTED|SURPRISED|APPLAUSE|LAUGHTER|CRY|NOISE)\|>/gi,'').trim();
+        var raw=(j.text||'').replace(/\s+/g,' ').trim();
+        // 剥掉 SenseVoice 事件标签，拿到真实文字。中文词匹配已删——它会把真人说"音乐"也误杀
+        var hasMusic=/<\|(BGM|Music|Singing)\|>/i.test(raw);
+        var hasSpeech=/<\|Speech\|>/i.test(raw);
+        var t=raw.replace(/<\|(?:zh|en|ja|ko|yue|Speech|Music|BGM|Singing|NEUTRAL|HAPPY|SAD|ANGRY|FEARFUL|DISGUSTED|SURPRISED|APPLAUSE|LAUGHTER|CRY|NOISE)\|>/gi,'').trim();
+        // 只有"明确音乐标签 + 没有语音标签 + 剥标签后几乎没文字"才丢弃。
+        // 直播间有背景音乐+人说话时，常被打成BGM但下面有文字——这时必须保留，交给AI判断，绝不能整段丢
+        if(hasMusic&&!hasSpeech&&t.length<=4)t='';
         asrResults[mySeq]=t;
         while(asrResults[asrDone+1]!==undefined){
           var txt=asrResults[asrDone+1];delete asrResults[asrDone+1];asrDone++;
-          if(txt&&started&&!paused)pushTurn(txt,'voice');
+          if(txt&&started&&!paused){
+            $('genState').textContent='听到：'+(txt.length>18?txt.slice(0,18)+'…':txt); // 让用户看到识别到了什么
+            pushTurn(txt,'voice');
+          }
         }
       })
-      .catch(function(e){toast('语音转文字失败：'+e.message);});
+      .catch(function(e){
+        $('genState').textContent='识别失败 · 检查 Key/网络';
+        toast('语音转文字失败：'+e.message,4000);
+      });
   }
   function flushSegment(){
     if(!pcmChunks.length)return;
@@ -622,7 +645,8 @@ details.settings summary .t{color:var(--gold-dim);font-size:13px}
     if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
       toast('当前环境无法录音，请在电脑版 Chrome / Edge 打开');return Promise.reject(new Error('no getUserMedia'));
     }
-    return navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}})
+    // 旁听场景关掉回声消除/降噪：否则会把扬声器播放的直播对话当回声消掉，导致收不到声音
+    return navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}})
       .then(function(stream){
         micStream=stream;
         var AC=window.AudioContext||window.webkitAudioContext;
@@ -632,20 +656,27 @@ details.settings summary .t{color:var(--gold-dim);font-size:13px}
         procNode=audioCtx.createScriptProcessor(4096,1,1);
         silentGain=audioCtx.createGain();silentGain.gain.value=0;
         src.connect(procNode);procNode.connect(silentGain);silentGain.connect(audioCtx.destination);
-        pcmChunks=[];segmentHasVoice=false;segAudioMs=0;silenceAudioMs=0;
+        pcmChunks=[];segmentHasVoice=false;segAudioMs=0;silenceAudioMs=0;lastAnySoundAt=Date.now();micLevelMax=0;
         frameMs=1000*4096/(audioCtx.sampleRate||16000);
         procNode.onaudioprocess=function(e){
           if(!started||paused)return;
           var d=e.inputBuffer.getChannelData(0),sum=0,i;
           for(i=0;i<d.length;i++)sum+=d[i]*d[i];
           var rms=Math.sqrt(sum/d.length);
-          if(rms>VOICE_RMS){silenceAudioMs=0;segmentHasVoice=true;}
+          if(rms>micLevelMax)micLevelMax=rms;
+          if(rms>VOICE_RMS){silenceAudioMs=0;segmentHasVoice=true;lastAnySoundAt=Date.now();}
           else{silenceAudioMs+=frameMs;}
           segAudioMs+=frameMs;
           pcmChunks.push(new Float32Array(d));
-          if(segmentHasVoice&&(silenceAudioMs>=SILENCE_MS||segAudioMs>=MAX_SEG_MS))flushSegment();
+          // 实时电平显示：每 ~350ms 刷新，让用户看到声音进没进来
+          if(++levelTick%8===0){updateMicLevel(rms);}
+          // 正常切段
+          if(segmentHasVoice&&(silenceAudioMs>=SILENCE_MS||segAudioMs>=MAX_SEG_MS)){flushSegment();return;}
+          // 兜底：一直检测不到明确人声但确实有声音进来，累计到 5 秒也送一段去识别，避免完全卡死
+          if(!segmentHasVoice&&segAudioMs>=5000&&rms>VOICE_RMS*0.5){flushSegment();}
         };
         setStatus('live','麦克风已开 · 说话自动转文字');
+        updateMicLevel(0);
       })
       .catch(function(e){
         toast('麦克风打不开：'+(e&&e.message?e.message:'请允许麦克风权限')+'（地址栏要允许麦克风）');
@@ -698,6 +729,7 @@ details.settings summary .t{color:var(--gold-dim);font-size:13px}
       stopIdleWatch();
       if(pcmChunks.length&&segmentHasVoice)flushSegment();
       closeMic();setControls('paused');
+      $('micLvlBox').style.display='none';
       setStatus('','已暂停 · 麦克风已关');
       $('genState').textContent='已暂停';
       toast('已暂停，麦克风已关；按「继续」恢复');
@@ -714,6 +746,7 @@ details.settings summary .t{color:var(--gold-dim);font-size:13px}
     scriptLines=[];renderScript();
     $('script').innerHTML='<span class="ph">已结束，点「启动」重新开始。</span>';
     setControls('idle');setStatus('','已结束');
+    $('micLvlBox').style.display='none';
     $('genState').textContent='启动后，边听边想台词';
     toast('已结束');
   });
