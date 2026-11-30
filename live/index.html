@@ -73,18 +73,19 @@ body{min-height:100vh;background:
 .script::-webkit-scrollbar-thumb{background:rgba(226,192,122,.42);border-radius:6px}
 .script::-webkit-scrollbar-thumb:hover{background:rgba(226,192,122,.65)}
 .script .ph{color:#5c6f7a;font-size:14px}
-/* 上下对照：上面大字=听到的话(实/深)，下面小字=对应注解(虚/浅)，紧贴成一对 */
-.script .pair{padding:9px 12px;margin:0 0 12px;border-radius:10px;
+/* 上下对照：上面压暗小字=听到的话(次要)，下面放大提亮=替你说的话(重点) */
+.script .pair{padding:7px 10px;margin:0 0 8px;border-radius:10px;
   background:rgba(255,255,255,.025);border:1px solid transparent}
 .script .pair.latest{background:rgba(226,192,122,.13);border-color:rgba(226,192,122,.4);
   box-shadow:inset 3px 0 0 var(--gold)}
-.script .heard{font-size:16px;line-height:1.55;color:#f2e6cf;font-weight:600;
+.script .heard{font-size:12px;line-height:1.4;color:#7e929d;font-weight:400;
   white-space:pre-wrap;word-break:break-word}
-.script .note{margin-top:3px;padding-left:12px;border-left:2px solid rgba(226,192,122,.42);
-  font-size:12px;line-height:1.6;color:#93a7b2;white-space:pre-wrap;word-break:break-word}
+.script .note{margin-top:3px;padding-left:9px;border-left:2px solid rgba(226,192,122,.5);
+  font-size:14px;line-height:1.5;color:#f0e3c8;font-weight:500;
+  white-space:pre-wrap;word-break:break-word}
 .script .note::before{content:"↳ ";color:var(--gold-dim)}
-.script .pair.latest .heard{color:#fff}
-.script .pair.latest .note{color:#c9d6de}
+.script .pair.latest .heard{color:#9db0bb}
+.script .pair.latest .note{color:#fff}
 
 /* 文字输入口：跟语音等价 */
 .typebox{background:var(--panel2);border:1px solid rgba(226,192,122,.42);
@@ -293,33 +294,35 @@ details.settings summary .t{color:var(--gold-dim);font-size:13px}
     return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 
   /* ===== 嘴替引擎：听到直播对话 → 分身视角给出"我该说什么" ===== */
-  var VOICE_SYS='你是直播间里的"贴身秘书"，旁听主播和粉丝的对话（转成文字给你）。\n'+
-    '【你要做什么】对每一句"听到的话"，在它下方写一条简短的注解——这是给主播本人看的补充，不是念给观众听的台词。\n'+
+  var VOICE_SYS='你是直播间主播的"嘴替分身"。旁听到的对话会转成文字给你，你要替主播说出下一句能直接念出口的话。\n'+
     '\n'+
-    '【注解写什么·挑最相关的一两个点，不必全写】\n'+
-    '1. 名词点破：话里有专有名词，一句话说清——"NPD就是自恋型人格""MBTI是性格测试"。\n'+
-    '2. 深度挖掘：一句点破本质、原因、机制——"你气的是被否定，不是那件事"。\n'+
-    '3. 广度延展：给一个相关的、观众想不到的角度。\n'+
-    '4. 专业建议：给个能马上用的具体指导——"发火前先离开现场三分钟"。\n'+
-    '5. 新鲜反常识：反直觉的点——"越想控制越失控"。\n'+
-    '6. 跳新话题：如果这句啰嗦、重复、没营养，别硬贴着它，直接抛一个相关的、更有聊的新话题。\n'+
+    '【最重要的一条·先记住】\n'+
+    '你写的这段话，主播会原样念给观众听。所以必须是具体的内容——一个观点、一个知识点、一个角度、一个例子、一句金句、一个能马上用的方法。\n'+
+    '绝对不能是"聊聊XX""大家说说""我们今天来谈""可以转到XX"这种派话题的话、标题、或主持人串场。那种话等于没说，主播念出来就是直播事故。\n'+
     '\n'+
-    '【怎么写】一两句话，20 到 45 字，主播扫一眼就懂。大白话，专业但不掉书袋。不重复听到的原话，不用"家人们""我跟你说"这类话术——你写的是注解，不是台词。\n'+
+    '【写什么·挑一个最合适的点讲透，不要面面俱到】\n'+
+    '1. 名词点破：话里有专有名词，一句话把它讲清楚。\n'+
+    '   听到"NPD是啥"→ NPD就是自恋型人格障碍，核心是特别需要被崇拜，共情能力很弱。\n'+
+    '2. 深度挖掘：点破本质、原因、机制，让人听完"哦原来如此"。\n'+
+    '   听到"我总控制不住冲孩子发火"→ 你气的不是孩子，是失控感。对上级的火憋住了，回家冲孩子撒，这叫情绪转移。\n'+
+    '3. 广度延展：给一个观众想不到的角度。\n'+
+    '   听到"音乐影响情绪"→ 音乐靠节律夹带起作用：快节奏把心率往上带，慢节奏把呼吸拖长，焦虑时听60拍左右的曲子最稳。\n'+
+    '4. 专业建议：给个能马上用的具体方法。\n'+
+    '   听到"睡不着"→ 睡前一小时把手机亮度调到最低，蓝光压住褪黑素，这比数羊管用。\n'+
+    '5. 新鲜反常识：反直觉但站得住的点。\n'+
+    '   听到"越想忘越忘不掉"→ 这叫白熊效应，越告诉自己别想白熊，脑子越全是白熊。忘掉一件事最好的办法是去做别的事。\n'+
     '\n'+
-    '【照这个样子写·上下对应】\n'+
-    '听到"我总控制不住冲孩子发火"：\n'+
-    '你气的是失控感，不是孩子。这在心理学叫情绪转移，发火前先离开现场三分钟。\n'+
-    '听到"粉丝问NPD是啥"：\n'+
-    'NPD就是自恋型人格，核心是特别需要被崇拜、共情能力弱。\n'+
-    '听到"这个话题聊半天还在绕"：\n'+
-    '这块聊得差不多了，可以转到"怎么判断自己是不是真的累了"。\n'+
+    '【怎么写】\n'+
+    '20 到 60 字，一段话，主播扫一眼就能顺畅念出来。大白话，专业但不掉书袋。\n'+
+    '不重复听到的话，不复述对方的问题，直接给内容。\n'+
+    '冷场时(输入是"（系统）直播间冷场")：直接抛一个具体的内容——一个反常识观点、一个冷知识、一个能引发讨论的问题，而不是"大家来聊聊XX"。\n'+
+    '话题聊腻了：换个角度给出新内容，而不是提醒主播"该换话题了"。\n'+
     '\n'+
-    '【冷场】输入是"（系统）直播间冷场"时没人开口了——直接抛一个相关的、有聊的新话题给主播破冰。\n'+
+    '【严禁·写了就算错】\n'+
+    '"聊聊""谈谈""说说""讲讲""大家""家人们""我们来""接下来""下面""可以转到""这个话题""不如""要不"这类框架词和主持人话术；标题式短语；编号；引号；任何解释自己为什么这么写的说明。\n'+
     '\n'+
-    '【严禁】大段文字、长篇展开、复述原话、台词话术、编号、引号、任何解释说明。\n'+
-    '\n'+
-    '只输出注解本身，一行，纯文本。';
-  var scriptLines=[];   // [{heard,note,who}] 上方听到的话 + 下方对应注解，成对往下推
+    '只输出主播要念的那段话本身，纯文本，一行。';
+  var scriptLines=[];   // [{heard,note,who}] 上方听到的话(次要) + 下方替你说的话(重点)，成对往下推
   var ctx=[];           // [{in,out}] 本场最近上下文，保持连贯
   var busy=false;       // 一次只生成一条，避免乱序
   var turnQueue=[];     // 待处理的输入队列
@@ -345,7 +348,7 @@ details.settings summary .t{color:var(--gold-dim);font-size:13px}
   function renderScript(){
     var el=$('script');
     if(!scriptLines.length){
-      el.innerHTML='<span class="ph">启动后，上面记下直播间听到的话，下面给出对应的注解——名词点破、深度挖掘、延展建议，啰嗦时还能跳新话题。最新一对高亮，往上能回看。</span>';
+      el.innerHTML='<span class="ph">启动后，上面是听到的话（压暗小字），下面是替你说的话（放大、可直接念出口）——观点、知识点、角度、方法。最新一对高亮，往上能回看。</span>';
       return;
     }
     el.innerHTML=scriptLines.map(function(x,i){
@@ -381,9 +384,21 @@ details.settings summary .t{color:var(--gold-dim);font-size:13px}
         }
         s=acc||s.slice(0,55);
       }
+      // 兜底：模型偶尔仍会派话题，去掉开头的框架词
+      s=s.replace(/^(聊聊|谈谈|说说|讲讲|大家(来)?|家人们|我们来|接下来(我们)?|下面(我们)?|可以转到|这个话题|不如|要不|我们今天)[，,、\s]*/,'').trim();
+      if(!s)continue;
       return s;
     }
     return '';
+  }
+  // 识别"派话题"式废话：框架开头，或纯话题短语
+  function isFrame(s){
+    if(!s)return false;
+    if(/^(聊聊|谈谈|说说|讲讲|大家|家人们|我们来|接下来|下面|可以转到|这个话题|不如|要不|我们今天|怎么判断|如何看待)/.test(s))return true;
+    // "音乐如何影响情绪""音乐对情绪的影响"这类话题标题，不是能念的内容
+    if(/(如何|怎么|怎样).{0,20}(影响|关系|方法|技巧|作用|原因)/.test(s))return true;
+    if(/^.{1,14}对.{1,14}(影响|作用|关系)$/.test(s))return true;
+    return false;
   }
   // 把一段输入交给嘴替引擎；串行处理，保证顺序
   function pushTurn(text,who){
@@ -399,10 +414,11 @@ details.settings summary .t{color:var(--gold-dim);font-size:13px}
     var t=turnQueue.shift();
     generateTurn(t.text,t.who);
   }
-  function generateTurn(text,who){
+  function generateTurn(text,who,retried){
     if(!(CFG.baseUrl&&CFG.model&&CFG.apiKey)){toast('请先在下方设置里填 API Key');$('settingsBox').open=true;return;}
     busy=true;
-    $('genState').innerHTML='<span class="spin"></span> 正在写注解…';
+    retried=!!retried;
+    $('genState').innerHTML='<span class="spin"></span> 正在想台词…';
     var kb=CFG.knowledge?('\n【主播的说话风格与背景，务必贴合】'+CFG.knowledge):'';
     var ctxLine='';
     if(ctx.length){
@@ -411,7 +427,8 @@ details.settings summary .t{color:var(--gold-dim);font-size:13px}
       }).join('\n');
     }
     var isIdle=(who==='idle');
-    var userLine=isIdle?'\n\n（系统）直播间冷场了，请抛一个相关的、有聊的新话题给主播破冰。':'\n\n直播间听到的话：'+text;
+    var userLine=isIdle?'\n\n（系统）直播间冷场了。直接抛一个具体的内容给主播念——一个反常识观点、一个冷知识、或一个能引发讨论的问题。不要派话题。':'\n\n直播间听到的话：'+text;
+    if(retried)userLine+='\n\n【重来一次】上一轮你写的是"聊聊XX"这种派话题的废话，主播没法念。这次必须写主播能直接念出口的具体内容——一个观点、一个知识点、一个例子或一个方法。禁止任何框架词和主持人话术。';
     var body={model:CFG.model,
       messages:[{role:'system',content:VOICE_SYS+kb},
                 {role:'user',content:ctxLine+userLine}],
@@ -429,7 +446,7 @@ details.settings summary .t{color:var(--gold-dim);font-size:13px}
     x.onreadystatechange=function(){
       if(x.readyState!==4)return;
       if(x.status<200||x.status>=300){
-        $('genState').textContent='注解失败 · 再说一句';
+        $('genState').textContent='没想出来 · 再说一句';
         finish();return;
       }
       try{
@@ -437,13 +454,18 @@ details.settings summary .t{color:var(--gold-dim);font-size:13px}
         var c=j.choices&&j.choices[0]&&j.choices[0].message&&j.choices[0].message.content;
         var note=cleanNote(c);
         if(!note)throw new Error('empty');
+        if(isFrame(note)){
+          if(!retried){generateTurn(text,who,true);return;} // 带警告重试一次
+          note=note.replace(/^(聊聊|谈谈|说说|讲讲|大家|家人们|我们来|接下来|下面|可以转到|这个话题|不如|要不|我们今天|怎么判断|如何看待)[，,、\s]*/,'').trim();
+          if(!note)throw new Error('empty');
+        }
         var heard=isIdle?'（直播间冷场了）':text;
         scriptLines.push({heard:heard,note:note,who:who});
         if(!isIdle)ctx.push({in:text,out:note.slice(0,80)});
         if(ctx.length>4)ctx=ctx.slice(-4);
         if(scriptLines.length>60)scriptLines=scriptLines.slice(-60);
         renderScript();
-        $('genState').textContent=isIdle?'抛了新话题 · 参考着说':'注解已就位 · 对着看';
+        $('genState').textContent=isIdle?'抛了新内容 · 直接念':'台词已就位 · 直接念';
       }catch(e){
         $('genState').textContent='没写上 · 再说一句';
       }
