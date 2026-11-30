@@ -318,8 +318,9 @@ details.settings summary .t{color:var(--gold-dim);font-size:13px}
     '绝对不能是"聊聊XX""大家说说""我们今天来谈""可以转到XX"这种派话题的话、标题、或主持人串场。那种话等于没说，主播念出来就是直播事故。\n'+
     '\n'+
     '【写什么·挑一个最合适的点讲透，不要面面俱到】\n'+
-    '1. 名词点破：话里有专有名词，一句话把它讲清楚。\n'+
+    '1. 名词点破（最高优先·有英文缩写或专业名词就必须先解释）：话里出现 NPD、MBTI、API、WorkBuddy 这类英文缩写或专业词，第一件事就是用一句大白话说清它是什么，再讲别的。\n'+
     '   听到"NPD是啥"→ NPD就是自恋型人格障碍，核心是特别需要被崇拜，共情能力很弱。\n'+
+    '   听到"MBTI准不准"→ MBTI是迈尔斯布里格斯性格测试，把人分成16型，比如INTJ就是那种爱独处、爱琢磨的类型。\n'+
     '2. 深度挖掘：点破本质、原因、机制，让人听完"哦原来如此"。\n'+
     '   听到"我总控制不住冲孩子发火"→ 你气的不是孩子，是失控感。对上级的火憋住了，回家冲孩子撒，这叫情绪转移。\n'+
     '3. 广度延展：给一个观众想不到的角度。\n'+
@@ -337,7 +338,8 @@ details.settings summary .t{color:var(--gold-dim);font-size:13px}
     '\n'+
     '【严禁·写了就算错】\n'+
     '"聊聊""谈谈""说说""讲讲""大家""家人们""我们来""接下来""下面""可以转到""这个话题""不如""要不"这类框架词和主持人话术；标题式短语；编号；引号；任何解释自己为什么这么写的说明。\n'+
-    '同样或相似的话说过一次就不许再说第二次——上下几条内容必须各不相同。\n'+
+    '下面这条"替你说的话"必须每一行都是全新的内容，哪怕听到的话重复了，你的回应也必须换个说法、换一个点，绝不许跟前面任何一行雷同或只是换个词。\n'+
+    '听到的话里出现英文缩写或专业名词，必须先解释它是什么——这是硬性要求，不能跳过，不能只字不提就往下讲。\n'+
     '听到的话没提的东西就不许写，尤其不许凭空扯音乐、节律、听歌、情绪调节。\n'+
     '\n'+
     '只输出主播要念的那段话本身，纯文本，一行。';
@@ -424,13 +426,42 @@ details.settings summary .t{color:var(--gold-dim);font-size:13px}
     if(/音乐|歌曲|歌词|旋律|节奏|节拍|听歌|听曲|60拍|节奏感|bgm/i.test(heard))return false; // 人家确实聊音乐
     return /音乐|歌曲|歌词|旋律|节奏|节拍|听歌|听曲|60拍|节律|夹带|bgm/i.test(note);
   }
-  // 重复检测：跟最近几条输出太像（前12字相同，或去掉标点后完全相同）
+  // 英文缩写/专业名词提取：NPD、MBTI、API、WorkBuddy 等（2-12位字母，可含数字）
+  function extractTerms(s){
+    var m=String(s||'').match(/[A-Za-z][A-Za-z0-9]{1,11}/g)||[];
+    var skip={the:1,and:1,for:1,that:1,this:1,you:1,are:1,was:1,has:1,have:1,with:1,not:1,but:1,yes:1,ok:1,app:1,AI:1,i:1,PM:1,CEO:1};
+    var out=[];
+    for(var i=0;i<m.length;i++){
+      var w=m[i];
+      if(skip[w.toLowerCase()]||w.length<2)continue;
+      if(out.indexOf(w)<0)out.push(w);
+    }
+    return out;
+  }
+  // 缩写是否已解释：note 里出现了该缩写，且带"就是/指/是…人格/测试"这类解释词
+  function termExplained(term,note){
+    var re=new RegExp(term.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'i');
+    if(!re.test(note))return false;
+    return /(就是|是指|指的是|全称|就是那个|是一种|是一个|叫做|指的是|属于)/.test(note);
+  }
+  // 重复检测：只比"替你说的话"(note)，上面的 heard 允许重复。
+  // 用字符二元组相似度比对全部历史 note，>0.5 判雷同
+  function bigrams(s){
+    s=String(s||'').replace(/[，。！？、；：,.\s!?]/g,'');
+    var a=[];for(var i=0;i<s.length-1;i++)a.push(s.slice(i,i+2));
+    return a;
+  }
   function isRepeat(note){
-    var key=String(note||'').replace(/[，。！？、；,.\s]/g,'');
-    for(var i=0;i<ctx.length;i++){
-      var out=String(ctx[i].out||'').replace(/[，。！？、；,.\s]/g,'');
-      if(key===out)return true;
-      if(key.length>=8&&out.length>=8&&key.slice(0,12)===out.slice(0,12))return true;
+    var a=bigrams(note);
+    if(!a.length)return false;
+    var set={},i;for(i=0;i<a.length;i++)set[a[i]]=1;
+    for(var k=0;k<scriptLines.length;k++){
+      var prev=scriptLines[k].note;
+      if(!prev)continue;
+      if(String(prev).replace(/[，。！？、；：,.\s!?]/g,'')===String(note).replace(/[，。！？、；：,.\s!?]/g,''))return true;
+      var b=bigrams(prev),hit=0;
+      for(i=0;i<b.length;i++)if(set[b[i]])hit++;
+      if(a.length&&b.length&&hit/Math.min(a.length,b.length)>0.5)return true;
     }
     return false;
   }
@@ -448,10 +479,11 @@ details.settings summary .t{color:var(--gold-dim);font-size:13px}
     var t=turnQueue.shift();
     generateTurn(t.text,t.who);
   }
-  function generateTurn(text,who,retryReason){
+  function generateTurn(text,who,retryReason,retryCount){
     if(!(CFG.baseUrl&&CFG.model&&CFG.apiKey)){toast('请先在下方设置里填 API Key');$('settingsBox').open=true;return;}
     busy=true;
     retryReason=retryReason||'';
+    retryCount=retryCount||0;
     $('genState').innerHTML='<span class="spin"></span> 正在想台词…';
     var kb=CFG.knowledge?('\n【主播的说话风格与背景，务必贴合】'+CFG.knowledge):'';
     var ctxLine='';
@@ -461,10 +493,13 @@ details.settings summary .t{color:var(--gold-dim);font-size:13px}
       }).join('\n');
     }
     var isIdle=(who==='idle');
+    var terms=isIdle?[]:extractTerms(text);   // 本次听到的话里的英文缩写/专业名词
     var userLine=isIdle?'\n\n（系统）直播间冷场了。直接抛一个具体的内容给主播念——一个反常识观点、一个冷知识、或一个能引发讨论的问题。不要派话题。':'\n\n直播间听到的话：'+text;
+    if(terms.length)userLine+='\n\n【必须先解释的英文缩写/专业名词】'+terms.join('、')+'。你要先用一句大白话说清每个是什么，再展开别的。不许跳过、不许只字不提。';
     if(retryReason==='frame')userLine+='\n\n【重来一次】上一轮你写的是"聊聊XX"这种派话题的废话，主播没法念。这次必须写主播能直接念出口的具体内容——一个观点、一个知识点、一个例子或一个方法。禁止任何框架词和主持人话术。';
     if(retryReason==='offtopic')userLine+='\n\n【重来一次·严重跑题】这次听到的话里根本没提音乐/歌曲/情绪，你却扯了音乐。背景音乐是放的，不是聊的。这次必须只围绕"'+text+'"这句话本身讲，一个字都不许提音乐、节律、节奏、听歌。';
-    if(retryReason==='repeat')userLine+='\n\n【重来一次·重复】你说的话跟上一次几乎一样。这次必须换一个全新的角度和全新的内容，不许再说上一句，也不许再提音乐。';
+    if(retryReason==='repeat')userLine+='\n\n【重来一次·重复】下面这条"替你说的话"跟前面某一行雷同了。前面每一行的内容都不能再用。这次必须换一个全新的角度和全新的说法，绝不许重复以前说过的任何一句。';
+    if(retryReason==='term')userLine+='\n\n【重来一次·名词没解释】上一轮你提到了专业名词却没说清它是什么。这次必须先写"'+(terms[0]||'这个词')+'就是……"，用一句大白话解释清楚，再展开别的。';
     var body={model:CFG.model,
       messages:[{role:'system',content:VOICE_SYS+kb},
                 {role:'user',content:ctxLine+userLine}],
@@ -495,17 +530,18 @@ details.settings summary .t{color:var(--gold-dim);font-size:13px}
           finish();return;
         }
         if(!note)throw new Error('empty');
-        // 三类不合格：派话题 / 跑题扯音乐 / 跟上次重复。最多重试2次，仍不行就丢弃不显示
+        // 四类不合格：派话题 / 跑题 / 下面这行重复 / 缩写名词没解释。最多重试2次
         var reason='';
         if(isFrame(note))reason='frame';
         else if(isOffTopic(text,note))reason='offtopic';
         else if(isRepeat(note))reason='repeat';
+        else if(terms.length&&!termExplained(terms[0],note))reason='term';
         if(reason){
-          if(!retryReason){generateTurn(text,who,reason);return;} // 第一次重试，带针对性警告
-          if(retryReason==='frame'&&reason==='frame'){ // 框架句第二次仍犯：剥掉前缀兜底
+          if(retryCount<2){generateTurn(text,who,reason,retryCount+1);return;} // 带针对性警告重试，最多2次
+          if(reason==='frame'){ // 框架句兜底：剥掉前缀
             note=note.replace(/^(聊聊|谈谈|说说|讲讲|大家|家人们|我们来|接下来|下面|可以转到|这个话题|不如|要不|我们今天|怎么判断|如何看待)[，,、\s]*/,'').trim();
             if(!note)throw new Error('empty');
-          }else{ // 跑题/重复重试后仍不合格：丢弃，宁可少一条也不放废话
+          }else{ // 重试2次仍不合格：丢弃，宁可少一条也不放废话
             $('genState').textContent='这条不合适 · 已跳过';
             finish();return;
           }
