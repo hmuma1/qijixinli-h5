@@ -175,15 +175,15 @@ details.settings summary .t{color:var(--gold-dim);font-size:13px}
       </button>
     </div>
     <div class="startinfo" id="startInfo">
-      <b>点「启动」后</b>，它旁听直播间对话，上面记下听到的话，下面给出对应注解：名词点破、深度挖掘、延展建议，啰嗦时还能跳新话题。<span class="em">上面只显示它替你说的短句（四五个字一句），听到的原话不摆出来。不方便说话就在下面打字，一样的效果。冷场了它会自动插一句。中途按「暂停」省算力，播完按「结束」。</span>
+      <b>点「启动」后</b>，它旁听直播间对话，上面压暗小字是听到的话，下面放大亮字是替你说的话——观点、知识点、角度、方法，能直接念出口。<span class="em">背景音乐和歌词会自动滤掉，只认大家说话的内容。不方便开口就在下面打字，效果一样。冷场了它会抛个具体内容破冰。中途按「暂停」省算力，播完按「结束」。</span>
     </div>
   </div>
 
   <!-- 唯一的台词窗口 -->
   <div class="panel">
-    <h2><i class="wnum">●</i>对话注解 <span class="n" id="genState">启动后，边听边写注解</span></h2>
+    <h2><i class="wnum">●</i>话到嘴边 <span class="n" id="genState">启动后，边听边想台词</span></h2>
     <div class="script" id="script">
-      <span class="ph">启动后，它旁听直播间对话，上面记下听到的话，下面给对应注解——名词点破、深度挖掘、延展建议。这里只显示它替你说的短句，最新一条高亮，往上能回看。</span>
+      <span class="ph">启动后，上面压暗小字是听到的话，下面放大亮字是替你说的话（可直接念出口）。背景音乐和歌词自动滤掉。最新一对高亮，往上能回看。</span>
     </div>
   </div>
 
@@ -295,6 +295,16 @@ details.settings summary .t{color:var(--gold-dim);font-size:13px}
 
   /* ===== 嘴替引擎：听到直播对话 → 分身视角给出"我该说什么" ===== */
   var VOICE_SYS='你是直播间主播的"嘴替分身"。旁听到的对话会转成文字给你，你要替主播说出下一句能直接念出口的话。\n'+
+    '\n'+
+    '【第0条·必须先做的判断：过滤背景音乐和歌词】\n'+
+    '直播间经常放着背景音乐、歌曲。这些声音也会被转成文字混进来，但它们不是"大家在说话"，绝不能当成对话内容。\n'+
+    '先判断这次听到的文字是不是背景音乐/歌词：\n'+
+    '· 带 <|BGM|> <|Music|> <|Singing|> [音乐] [歌声] 这类标签的 → 是音乐。\n'+
+    '· 句子押韵、整齐、反复出现、像唱的词、或明显是某首歌的歌词 → 是歌词。\n'+
+    '· 只有语气词、啊哦啦、没有完整意思的哼唱 → 是哼唱。\n'+
+    '只要判定是背景音乐/歌词/哼唱，就只输出四个字母：SKIP\n'+
+    '不要解释、不要围绕歌词展开、不要给任何注解。SKIP 会被系统丢掉，主播根本看不到。\n'+
+    '只有真人开口说话（哪怕在聊音乐这个话题）才往下正常写——注意：聊音乐话题是人说的话，要正常回应；唱出来的歌才是要过滤的。\n'+
     '\n'+
     '【最重要的一条·先记住】\n'+
     '你写的这段话，主播会原样念给观众听。所以必须是具体的内容——一个观点、一个知识点、一个角度、一个例子、一句金句、一个能马上用的方法。\n'+
@@ -453,6 +463,11 @@ details.settings summary .t{color:var(--gold-dim);font-size:13px}
         var j=JSON.parse(x.responseText);
         var c=j.choices&&j.choices[0]&&j.choices[0].message&&j.choices[0].message.content;
         var note=cleanNote(c);
+        // 第二层：模型判定是背景音乐/歌词 → 丢弃，不显示、绝不写进上下文
+        if(/^SKIP[\s。.!！]*$/.test(note)){
+          $('genState').textContent='滤掉背景音乐 · 继续听';
+          finish();return;
+        }
         if(!note)throw new Error('empty');
         if(isFrame(note)){
           if(!retried){generateTurn(text,who,true);return;} // 带警告重试一次
@@ -510,6 +525,12 @@ details.settings summary .t{color:var(--gold-dim);font-size:13px}
       .then(function(r){if(!r.ok)throw new Error('识别服务 '+r.status);return r.json();})
       .then(function(j){
         var t=(j.text||'').replace(/\s+/g,' ').trim();
+        // 第一层：SenseVoice 的音频事件标签——整段是背景音乐/唱歌，直接丢掉
+        // 保留真人说话的标签（Speech），剥掉标签本身再送后续
+        var musicTag=/<\|(BGM|Music|Singing)\|>|(?:^|\[)(?:背景音乐|音乐|歌声|唱歌|歌曲)(?:\]|$)/i;
+        var speechTag=/<\|Speech\|>/i;
+        if(musicTag.test(t)&&!speechTag.test(t))t='';   // 纯音乐/歌声，没人说话
+        t=t.replace(/<\|(?:zh|en|ja|ko|yue|Speech|Music|BGM|Singing|NEUTRAL|HAPPY|SAD|ANGRY|FEARFUL|DISGUSTED|SURPRISED|APPLAUSE|LAUGHTER|CRY|NOISE)\|>/gi,'').trim();
         asrResults[mySeq]=t;
         while(asrResults[asrDone+1]!==undefined){
           var txt=asrResults[asrDone+1];delete asrResults[asrDone+1];asrDone++;
@@ -621,7 +642,7 @@ details.settings summary .t{color:var(--gold-dim);font-size:13px}
     scriptLines=[];renderScript();
     $('script').innerHTML='<span class="ph">已结束，点「启动」重新开始。</span>';
     setControls('idle');setStatus('','已结束');
-    $('genState').textContent='启动后，边听边写注解';
+    $('genState').textContent='启动后，边听边想台词';
     toast('已结束');
   });
 
