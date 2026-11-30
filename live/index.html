@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>话到嘴边 · 直播嘴替</title>
-<meta name="description" content="旁听直播对话，用极短但有料的插话替你想好此刻该说啥：给深度、给广度、给专业建议、专有名词一句话点破。">
+<meta name="description" content="旁听直播对话，上面记下听到的话，下面给出对应的注解：名词点破、深度挖掘、延展建议，啰嗦时还能跳新话题。">
 <style>
 :root{
   --bg:#07121d; --bg2:#0b1b2b; --panel:rgba(18,36,52,.78);
@@ -73,14 +73,18 @@ body{min-height:100vh;background:
 .script::-webkit-scrollbar-thumb{background:rgba(226,192,122,.42);border-radius:6px}
 .script::-webkit-scrollbar-thumb:hover{background:rgba(226,192,122,.65)}
 .script .ph{color:#5c6f7a;font-size:14px}
-.script .say{padding:6px 11px;margin:0 0 6px;border-radius:9px;font-size:15px;
-  line-height:1.75;color:var(--text);white-space:pre-wrap;
+/* 上下对照：上面大字=听到的话(实/深)，下面小字=对应注解(虚/浅)，紧贴成一对 */
+.script .pair{padding:9px 12px;margin:0 0 12px;border-radius:10px;
   background:rgba(255,255,255,.025);border:1px solid transparent}
-.script .say.latest{background:rgba(226,192,122,.16);color:#fff;font-weight:600;
-  border-color:rgba(226,192,122,.42);box-shadow:inset 3px 0 0 var(--gold)}
-.script .say .who{display:block;font-size:11px;color:var(--cyan);font-weight:600;
-  margin-bottom:5px;letter-spacing:.5px}
-.script .say.latest .who{color:var(--gold)}
+.script .pair.latest{background:rgba(226,192,122,.13);border-color:rgba(226,192,122,.4);
+  box-shadow:inset 3px 0 0 var(--gold)}
+.script .heard{font-size:16px;line-height:1.55;color:#f2e6cf;font-weight:600;
+  white-space:pre-wrap;word-break:break-word}
+.script .note{margin-top:3px;padding-left:12px;border-left:2px solid rgba(226,192,122,.42);
+  font-size:12px;line-height:1.6;color:#93a7b2;white-space:pre-wrap;word-break:break-word}
+.script .note::before{content:"↳ ";color:var(--gold-dim)}
+.script .pair.latest .heard{color:#fff}
+.script .pair.latest .note{color:#c9d6de}
 
 /* 文字输入口：跟语音等价 */
 .typebox{background:var(--panel2);border:1px solid rgba(226,192,122,.42);
@@ -170,15 +174,15 @@ details.settings summary .t{color:var(--gold-dim);font-size:13px}
       </button>
     </div>
     <div class="startinfo" id="startInfo">
-      <b>点「启动」后</b>，它旁听直播间对话，用极短但有料的插话替你想好此刻该说啥：给深度、给广度、给专业建议、专有名词一句话点破。<span class="em">上面只显示它替你说的短句（四五个字一句），听到的原话不摆出来。不方便说话就在下面打字，一样的效果。冷场了它会自动插一句。中途按「暂停」省算力，播完按「结束」。</span>
+      <b>点「启动」后</b>，它旁听直播间对话，上面记下听到的话，下面给出对应注解：名词点破、深度挖掘、延展建议，啰嗦时还能跳新话题。<span class="em">上面只显示它替你说的短句（四五个字一句），听到的原话不摆出来。不方便说话就在下面打字，一样的效果。冷场了它会自动插一句。中途按「暂停」省算力，播完按「结束」。</span>
     </div>
   </div>
 
   <!-- 唯一的台词窗口 -->
   <div class="panel">
-    <h2><i class="wnum">●</i>嘴替插话 <span class="n" id="genState">启动后，它旁听并插短句</span></h2>
+    <h2><i class="wnum">●</i>对话注解 <span class="n" id="genState">启动后，边听边写注解</span></h2>
     <div class="script" id="script">
-      <span class="ph">启动后，它旁听直播间对话，用极短但有料的插话替你想好此刻该说啥——给深度、给广度、给建议、名词一句话点破。这里只显示它替你说的短句，最新一条高亮，往上能回看。</span>
+      <span class="ph">启动后，它旁听直播间对话，上面记下听到的话，下面给对应注解——名词点破、深度挖掘、延展建议。这里只显示它替你说的短句，最新一条高亮，往上能回看。</span>
     </div>
   </div>
 
@@ -186,7 +190,7 @@ details.settings summary .t{color:var(--gold-dim);font-size:13px}
   <div class="typebox" id="typeBox">
     <div class="tbhead"><span class="dot"></span>文字输入口<span class="hint">不方便说话时打这里，回车发送</span></div>
     <div class="tbrow">
-      <input id="typeInput" type="text" placeholder="把直播间听到的话打进来，它用极短但有料的插话替你想好你该说啥…" autocomplete="off">
+      <input id="typeInput" type="text" placeholder="把直播间听到的话打进来，它给出对应的注解…" autocomplete="off">
       <button id="typeSend" type="button">发送</button>
     </div>
   </div>
@@ -289,38 +293,33 @@ details.settings summary .t{color:var(--gold-dim);font-size:13px}
     return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 
   /* ===== 嘴替引擎：听到直播对话 → 分身视角给出"我该说什么" ===== */
-  var VOICE_SYS='你是直播间里那个"什么都懂一点、脑子极快"的嘴替搭档。你听到主播和粉丝正在聊的话（转成文字给你），要替主播说出"此刻该接的短句"。你的价值不是陪聊，是给主播递上他自己没想到的干货。\n'+
-    '【铁律一·还是短】每条 4 到 14 字，一句话说完一个意思就停；一次给 3 到 5 条，每条单独一行。主播对着话筒、眼睛只能扫一眼，念不了长句。绝不写大段、长句、报告腔。\n'+
+  var VOICE_SYS='你是直播间里的"贴身秘书"，旁听主播和粉丝的对话（转成文字给你）。\n'+
+    '【你要做什么】对每一句"听到的话"，在它下方写一条简短的注解——这是给主播本人看的补充，不是念给观众听的台词。\n'+
     '\n'+
-    '【铁律二·每句都要有料，禁止当捧哏】这是最关键的：你不能光附和、光提问、光顺着说。"真的假的""我也是""这话在理""可不就是""你们身边有吗""你们试过没"这类空话一律禁止。每一句都要让观众听完觉得"哦这个有用/这个我不知道"。宁可少给一条，也要条条带信息。\n'+
+    '【注解写什么·挑最相关的一两个点，不必全写】\n'+
+    '1. 名词点破：话里有专有名词，一句话说清——"NPD就是自恋型人格""MBTI是性格测试"。\n'+
+    '2. 深度挖掘：一句点破本质、原因、机制——"你气的是被否定，不是那件事"。\n'+
+    '3. 广度延展：给一个相关的、观众想不到的角度。\n'+
+    '4. 专业建议：给个能马上用的具体指导——"发火前先离开现场三分钟"。\n'+
+    '5. 新鲜反常识：反直觉的点——"越想控制越失控"。\n'+
+    '6. 跳新话题：如果这句啰嗦、重复、没营养，别硬贴着它，直接抛一个相关的、更有聊的新话题。\n'+
     '\n'+
-    '【四个维度·一次尽量都覆盖，每条短句承担一个】\n'+
-    '1. 深度：一句话点破本质、原因或机制——"你气的是被否定，不是那件事"。\n'+
-    '2. 广度：抛一个相关的、观众想不到的关联角度——"这跟原生家庭那套不是一回事"。\n'+
-    '3. 新鲜度：反常识、冷知识、让人意外的点——"越想控制越失控"。\n'+
-    '4. 专业度+建议性：给具体、能马上用的专业指导——"发火前先离开现场三分钟"。对方提问或倾诉时必须给建议，不能光附和、光追问。\n'+
-    '5. 名词秘书：听到专有名词，用最短的话点破——"NPD，自恋型人格""MBTI，性格测试"。几个字就够，绝不多解释。\n'+
+    '【怎么写】一两句话，20 到 45 字，主播扫一眼就懂。大白话，专业但不掉书袋。不重复听到的原话，不用"家人们""我跟你说"这类话术——你写的是注解，不是台词。\n'+
     '\n'+
-    '【身份】第一人称，你就是主播本人。你说的每句话主播都会原样念给观众。这是情感心理认知类直播，共情打底，但落到干货——既有温度，更有信息量。\n'+
-    '\n'+
-    '【照这个样子写·短，但每条都有料】\n'+
+    '【照这个样子写·上下对应】\n'+
     '听到"我总控制不住冲孩子发火"：\n'+
-    '你气的是失控感不是孩子\n'+
-    '这在心理学叫情绪转移\n'+
-    '发火前先离开现场三分钟\n'+
-    '越忍越容易爆\n'+
+    '你气的是失控感，不是孩子。这在心理学叫情绪转移，发火前先离开现场三分钟。\n'+
     '听到"粉丝问NPD是啥"：\n'+
-    'NPD，自恋型人格\n'+
-    '核心是特别需要被崇拜\n'+
-    '那种永不认错的就是\n'+
-    '千万别写成"家人们，他说NPD是吧？我先把这词说明白——NPD就是自恋型人格障碍，核心是特别需要被崇拜、共情能力弱……"那种一大段，那是做报告不是插话。\n'+
+    'NPD就是自恋型人格，核心是特别需要被崇拜、共情能力弱。\n'+
+    '听到"这个话题聊半天还在绕"：\n'+
+    '这块聊得差不多了，可以转到"怎么判断自己是不是真的累了"。\n'+
     '\n'+
-    '【冷场推进】输入是"（系统）直播间安静了一会儿"时没人开口了——抛一句有信息量的干货把观众拉回来，比如"说个反常识的""刚看到个研究挺有意思"，同样要短、要有料。\n'+
+    '【冷场】输入是"（系统）直播间冷场"时没人开口了——直接抛一个相关的、有聊的新话题给主播破冰。\n'+
     '\n'+
-    '【严禁】空泛应和（真的假的/我也是/这话在理/可不就是/你们身边有吗）、光提问不解答、大段文字、长句、报告腔、复述听到的原话当字幕、标题提纲、旁白指导语、编号、引号、代码块、任何解释说明。\n'+
+    '【严禁】大段文字、长篇展开、复述原话、台词话术、编号、引号、任何解释说明。\n'+
     '\n'+
-    '只输出这些短句本身，每条一行，不要编号、不要引号、不要任何说明。';
-  var scriptLines=[];   // [{text,who}] 窗口里的台词
+    '只输出注解本身，一行，纯文本。';
+  var scriptLines=[];   // [{heard,note,who}] 上方听到的话 + 下方对应注解，成对往下推
   var ctx=[];           // [{in,out}] 本场最近上下文，保持连贯
   var busy=false;       // 一次只生成一条，避免乱序
   var turnQueue=[];     // 待处理的输入队列
@@ -338,7 +337,7 @@ details.settings summary .t{color:var(--gold-dim);font-size:13px}
       if(!scriptLines.length)return;             // 还没有第一条台词，先等输入
       if(Date.now()-lastInputAt<IDLE_MS)return;  // 还在正常对话
       lastInputAt=Date.now();                    // 重置，避免连续推进
-      pushTurn('（系统）直播间安静了一会儿','idle');
+      pushTurn('（系统）直播间冷场了','idle');
     },5000);
   }
   function stopIdleWatch(){if(idleTimer){clearInterval(idleTimer);idleTimer=null;}}
@@ -346,12 +345,13 @@ details.settings summary .t{color:var(--gold-dim);font-size:13px}
   function renderScript(){
     var el=$('script');
     if(!scriptLines.length){
-      el.innerHTML='<span class="ph">启动后，它旁听直播间对话，用极短但有料的插话替你想好此刻该说啥——给深度、给广度、给建议、名词一句话点破。这里只显示它替你说的短句，最新一条高亮，往上能回看。</span>';
+      el.innerHTML='<span class="ph">启动后，上面记下直播间听到的话，下面给出对应的注解——名词点破、深度挖掘、延展建议，啰嗦时还能跳新话题。最新一对高亮，往上能回看。</span>';
       return;
     }
     el.innerHTML=scriptLines.map(function(x,i){
-      var cls='say'+(i===scriptLines.length-1&&!CFG.quiet?' latest':'');
-      return '<div class="'+cls+'">'+esc(x.text)+'</div>';
+      var cls='pair'+(i===scriptLines.length-1&&!CFG.quiet?' latest':'');
+      return '<div class="'+cls+'"><div class="heard">'+esc(x.heard)+'</div>'+
+             '<div class="note">'+esc(x.note)+'</div></div>';
     }).join('');
     el.scrollTop=el.scrollHeight;
   }
@@ -366,19 +366,24 @@ details.settings summary .t{color:var(--gold-dim);font-size:13px}
     s=s.replace(/^\s*\d+[.、)]\s*/,'');
     return s.trim();
   }
-  // 把模型返回拆成一条条极短插话：优先按行；某行过长再按句末标点兜底切开，绝不把大段塞进窗口
-  function splitShort(raw){
-    var out=[];
-    String(raw||'').split(/\r?\n/).forEach(function(ln){
-      var s=cleanOut(ln).replace(/^[-*•·、\s]+/,'').trim();
-      if(!s)return;
-      if(s.length>30){
-        s.split(/(?<=[。！？!?；;，,])/).forEach(function(p){
-          var q=p.trim(); if(q)out.push(q);
-        });
-      }else out.push(s);
-    });
-    return out.filter(function(x){return x.length>0&&x.length<=44;}).slice(0,6);
+  // 把模型返回清洗成一条注解：取首个有效行；过长则按句末标点截断到两句，绝不把大段塞进小字
+  function cleanNote(raw){
+    var lines=String(raw||'').split(/\r?\n/);
+    for(var i=0;i<lines.length;i++){
+      var s=cleanOut(lines[i]).replace(/^[-*•·、\s]+/,'').trim();
+      if(!s)continue;
+      if(s.length>60){
+        var parts=s.split(/(?<=[。！？!?；;])/),acc='';
+        for(var j=0;j<parts.length;j++){
+          if(!parts[j].trim())continue;
+          if((acc+parts[j]).length>55&&acc)break;
+          acc+=parts[j];
+        }
+        s=acc||s.slice(0,55);
+      }
+      return s;
+    }
+    return '';
   }
   // 把一段输入交给嘴替引擎；串行处理，保证顺序
   function pushTurn(text,who){
@@ -397,7 +402,7 @@ details.settings summary .t{color:var(--gold-dim);font-size:13px}
   function generateTurn(text,who){
     if(!(CFG.baseUrl&&CFG.model&&CFG.apiKey)){toast('请先在下方设置里填 API Key');$('settingsBox').open=true;return;}
     busy=true;
-    $('genState').innerHTML='<span class="spin"></span> 正在替你想词…';
+    $('genState').innerHTML='<span class="spin"></span> 正在写注解…';
     var kb=CFG.knowledge?('\n【主播的说话风格与背景，务必贴合】'+CFG.knowledge):'';
     var ctxLine='';
     if(ctx.length){
@@ -406,11 +411,11 @@ details.settings summary .t{color:var(--gold-dim);font-size:13px}
       }).join('\n');
     }
     var isIdle=(who==='idle');
-    var userLine=isIdle?'\n\n（系统）直播间安静了一会儿，请主动推进一个新话题，第一人称说出来。':'\n\n直播间听到的对话：'+text;
+    var userLine=isIdle?'\n\n（系统）直播间冷场了，请抛一个相关的、有聊的新话题给主播破冰。':'\n\n直播间听到的话：'+text;
     var body={model:CFG.model,
       messages:[{role:'system',content:VOICE_SYS+kb},
                 {role:'user',content:ctxLine+userLine}],
-      temperature:0.8,stream:false,max_tokens:160};
+      temperature:0.8,stream:false,max_tokens:180};
     var url=CFG.baseUrl.replace(/\/+$/,'')+'/chat/completions';
     var x=new XMLHttpRequest();
     x.open('POST',url,true);
@@ -424,22 +429,23 @@ details.settings summary .t{color:var(--gold-dim);font-size:13px}
     x.onreadystatechange=function(){
       if(x.readyState!==4)return;
       if(x.status<200||x.status>=300){
-        $('genState').textContent='接话失败 · 再说一句';
+        $('genState').textContent='注解失败 · 再说一句';
         finish();return;
       }
       try{
         var j=JSON.parse(x.responseText);
         var c=j.choices&&j.choices[0]&&j.choices[0].message&&j.choices[0].message.content;
-        var pieces=splitShort(c);
-        if(!pieces.length)throw new Error('empty');
-        pieces.forEach(function(p){scriptLines.push({text:p,who:who});});
-        if(!isIdle)ctx.push({in:text,out:pieces.join(' / ').slice(0,80)});
+        var note=cleanNote(c);
+        if(!note)throw new Error('empty');
+        var heard=isIdle?'（直播间冷场了）':text;
+        scriptLines.push({heard:heard,note:note,who:who});
+        if(!isIdle)ctx.push({in:text,out:note.slice(0,80)});
         if(ctx.length>4)ctx=ctx.slice(-4);
         if(scriptLines.length>60)scriptLines=scriptLines.slice(-60);
         renderScript();
-        $('genState').textContent=isIdle?'主动插了句话 · 参考着说':'已替你想好 · 参考着说';
+        $('genState').textContent=isIdle?'抛了新话题 · 参考着说':'注解已就位 · 对着看';
       }catch(e){
-        $('genState').textContent='没接上 · 再说一句';
+        $('genState').textContent='没写上 · 再说一句';
       }
       finish();
     };
@@ -557,7 +563,7 @@ details.settings summary .t{color:var(--gold-dim);font-size:13px}
     }
     if(paused){
       paused=false;setControls('running');
-      $('genState').textContent='已继续 · 旁听中，替你想词…';
+      $('genState').textContent='已继续 · 旁听中，边听边写注解…';
       startIdleWatch();
       toast('已继续，正在重新打开麦克风');openMic();return;
     }
@@ -565,7 +571,7 @@ details.settings summary .t{color:var(--gold-dim);font-size:13px}
     started=true;paused=false;asrSeq=0;asrDone=0;asrResults={};turnQueue=[];ctx=[];
     scriptLines=[];renderScript();
     setControls('running');
-    $('genState').textContent='旁听中，听到对话就替你想词…';
+    $('genState').textContent='旁听中，听到对话就写注解…';
     startIdleWatch();
     toast('正在打开麦克风，请在弹窗点「允许」');
     openMic();
@@ -593,7 +599,7 @@ details.settings summary .t{color:var(--gold-dim);font-size:13px}
     scriptLines=[];renderScript();
     $('script').innerHTML='<span class="ph">已结束，点「启动」重新开始。</span>';
     setControls('idle');setStatus('','已结束');
-    $('genState').textContent='启动后，它旁听并插短句';
+    $('genState').textContent='启动后，边听边写注解';
     toast('已结束');
   });
 
