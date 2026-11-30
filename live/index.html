@@ -296,15 +296,22 @@ details.settings summary .t{color:var(--gold-dim);font-size:13px}
   /* ===== 嘴替引擎：听到直播对话 → 分身视角给出"我该说什么" ===== */
   var VOICE_SYS='你是直播间主播的"嘴替分身"。旁听到的对话会转成文字给你，你要替主播说出下一句能直接念出口的话。\n'+
     '\n'+
-    '【第0条·必须先做的判断：过滤背景音乐和歌词】\n'+
-    '直播间经常放着背景音乐、歌曲。这些声音也会被转成文字混进来，但它们不是"大家在说话"，绝不能当成对话内容。\n'+
-    '先判断这次听到的文字是不是背景音乐/歌词：\n'+
-    '· 带 <|BGM|> <|Music|> <|Singing|> [音乐] [歌声] 这类标签的 → 是音乐。\n'+
-    '· 句子押韵、整齐、反复出现、像唱的词、或明显是某首歌的歌词 → 是歌词。\n'+
+    '【第0条·必须先做的判断：只认说话，不认唱歌】\n'+
+    '直播间里有两种声音：一种是人在说话（主播本人说话、直播间其他人说话），一种是唱歌/背景音乐。\n'+
+    '你只提取"说话"的内容——不管说话的是主播还是观众，只要是说出来的话，就按它展开。\n'+
+    '唱歌的一律不要，包括：直播间放的背景音乐、主播本人唱的歌、任何人哼唱。唱出来的词不是讨论内容，绝不能拿它展开。\n'+
+    '判断是不是唱歌：\n'+
+    '· 带 <|BGM|> <|Music|> <|Singing|> [音乐] [歌声] 这类标签的 → 是唱歌。\n'+
+    '· 句子押韵、整齐、反复出现、像唱的词、或明显是某首歌的歌词 → 是唱歌。\n'+
     '· 只有语气词、啊哦啦、没有完整意思的哼唱 → 是哼唱。\n'+
-    '只要判定是背景音乐/歌词/哼唱，就只输出四个字母：SKIP\n'+
+    '只要判定是唱歌/背景音乐/哼唱，就只输出四个字母：SKIP\n'+
     '不要解释、不要围绕歌词展开、不要给任何注解。SKIP 会被系统丢掉，主播根本看不到。\n'+
-    '只有真人开口说话（哪怕在聊音乐这个话题）才往下正常写——注意：聊音乐话题是人说的话，要正常回应；唱出来的歌才是要过滤的。\n'+
+    '\n'+
+    '【铁律：只围绕"这次听到的话"本身，绝不自己往外扯】\n'+
+    '你的每一句都必须紧扣这次听到的那句话在讲什么，它讲什么你就接什么。\n'+
+    '听到的话里没有出现的话题，你一律不准主动扯进来——尤其是：听到的话没提音乐、歌曲、情绪调节，你就绝对不许提音乐、节律、节奏、听歌、60拍这些。\n'+
+    '背景音乐是直播间放的，不是大家聊的内容，永远不要因为它就去扯音乐。\n'+
+    '每一句都要贴着这次听到的话的具体内容来，听到的是A就答A，不许绕回上一句、更不许绕回你以前说过的任何一句。\n'+
     '\n'+
     '【最重要的一条·先记住】\n'+
     '你写的这段话，主播会原样念给观众听。所以必须是具体的内容——一个观点、一个知识点、一个角度、一个例子、一句金句、一个能马上用的方法。\n'+
@@ -316,7 +323,7 @@ details.settings summary .t{color:var(--gold-dim);font-size:13px}
     '2. 深度挖掘：点破本质、原因、机制，让人听完"哦原来如此"。\n'+
     '   听到"我总控制不住冲孩子发火"→ 你气的不是孩子，是失控感。对上级的火憋住了，回家冲孩子撒，这叫情绪转移。\n'+
     '3. 广度延展：给一个观众想不到的角度。\n'+
-    '   听到"音乐影响情绪"→ 音乐靠节律夹带起作用：快节奏把心率往上带，慢节奏把呼吸拖长，焦虑时听60拍左右的曲子最稳。\n'+
+    '   听到"总加班到很晚"→ 研究表明决策疲劳会让晚上的意志力最低，所以重要决定别拖到下班以后。\n'+
     '4. 专业建议：给个能马上用的具体方法。\n'+
     '   听到"睡不着"→ 睡前一小时把手机亮度调到最低，蓝光压住褪黑素，这比数羊管用。\n'+
     '5. 新鲜反常识：反直觉但站得住的点。\n'+
@@ -330,6 +337,8 @@ details.settings summary .t{color:var(--gold-dim);font-size:13px}
     '\n'+
     '【严禁·写了就算错】\n'+
     '"聊聊""谈谈""说说""讲讲""大家""家人们""我们来""接下来""下面""可以转到""这个话题""不如""要不"这类框架词和主持人话术；标题式短语；编号；引号；任何解释自己为什么这么写的说明。\n'+
+    '同样或相似的话说过一次就不许再说第二次——上下几条内容必须各不相同。\n'+
+    '听到的话没提的东西就不许写，尤其不许凭空扯音乐、节律、听歌、情绪调节。\n'+
     '\n'+
     '只输出主播要念的那段话本身，纯文本，一行。';
   var scriptLines=[];   // [{heard,note,who}] 上方听到的话(次要) + 下方替你说的话(重点)，成对往下推
@@ -410,6 +419,21 @@ details.settings summary .t{color:var(--gold-dim);font-size:13px}
     if(/^.{1,14}对.{1,14}(影响|作用|关系)$/.test(s))return true;
     return false;
   }
+  // 跑题检测：听到的话没提音乐，但生成内容却扯音乐/节律/听歌 —— 判为跑题
+  function isOffTopic(heard,note){
+    if(/音乐|歌曲|歌词|旋律|节奏|节拍|听歌|听曲|60拍|节奏感|bgm/i.test(heard))return false; // 人家确实聊音乐
+    return /音乐|歌曲|歌词|旋律|节奏|节拍|听歌|听曲|60拍|节律|夹带|bgm/i.test(note);
+  }
+  // 重复检测：跟最近几条输出太像（前12字相同，或去掉标点后完全相同）
+  function isRepeat(note){
+    var key=String(note||'').replace(/[，。！？、；,.\s]/g,'');
+    for(var i=0;i<ctx.length;i++){
+      var out=String(ctx[i].out||'').replace(/[，。！？、；,.\s]/g,'');
+      if(key===out)return true;
+      if(key.length>=8&&out.length>=8&&key.slice(0,12)===out.slice(0,12))return true;
+    }
+    return false;
+  }
   // 把一段输入交给嘴替引擎；串行处理，保证顺序
   function pushTurn(text,who){
     text=String(text||'').trim();
@@ -424,10 +448,10 @@ details.settings summary .t{color:var(--gold-dim);font-size:13px}
     var t=turnQueue.shift();
     generateTurn(t.text,t.who);
   }
-  function generateTurn(text,who,retried){
+  function generateTurn(text,who,retryReason){
     if(!(CFG.baseUrl&&CFG.model&&CFG.apiKey)){toast('请先在下方设置里填 API Key');$('settingsBox').open=true;return;}
     busy=true;
-    retried=!!retried;
+    retryReason=retryReason||'';
     $('genState').innerHTML='<span class="spin"></span> 正在想台词…';
     var kb=CFG.knowledge?('\n【主播的说话风格与背景，务必贴合】'+CFG.knowledge):'';
     var ctxLine='';
@@ -438,7 +462,9 @@ details.settings summary .t{color:var(--gold-dim);font-size:13px}
     }
     var isIdle=(who==='idle');
     var userLine=isIdle?'\n\n（系统）直播间冷场了。直接抛一个具体的内容给主播念——一个反常识观点、一个冷知识、或一个能引发讨论的问题。不要派话题。':'\n\n直播间听到的话：'+text;
-    if(retried)userLine+='\n\n【重来一次】上一轮你写的是"聊聊XX"这种派话题的废话，主播没法念。这次必须写主播能直接念出口的具体内容——一个观点、一个知识点、一个例子或一个方法。禁止任何框架词和主持人话术。';
+    if(retryReason==='frame')userLine+='\n\n【重来一次】上一轮你写的是"聊聊XX"这种派话题的废话，主播没法念。这次必须写主播能直接念出口的具体内容——一个观点、一个知识点、一个例子或一个方法。禁止任何框架词和主持人话术。';
+    if(retryReason==='offtopic')userLine+='\n\n【重来一次·严重跑题】这次听到的话里根本没提音乐/歌曲/情绪，你却扯了音乐。背景音乐是放的，不是聊的。这次必须只围绕"'+text+'"这句话本身讲，一个字都不许提音乐、节律、节奏、听歌。';
+    if(retryReason==='repeat')userLine+='\n\n【重来一次·重复】你说的话跟上一次几乎一样。这次必须换一个全新的角度和全新的内容，不许再说上一句，也不许再提音乐。';
     var body={model:CFG.model,
       messages:[{role:'system',content:VOICE_SYS+kb},
                 {role:'user',content:ctxLine+userLine}],
@@ -469,10 +495,20 @@ details.settings summary .t{color:var(--gold-dim);font-size:13px}
           finish();return;
         }
         if(!note)throw new Error('empty');
-        if(isFrame(note)){
-          if(!retried){generateTurn(text,who,true);return;} // 带警告重试一次
-          note=note.replace(/^(聊聊|谈谈|说说|讲讲|大家|家人们|我们来|接下来|下面|可以转到|这个话题|不如|要不|我们今天|怎么判断|如何看待)[，,、\s]*/,'').trim();
-          if(!note)throw new Error('empty');
+        // 三类不合格：派话题 / 跑题扯音乐 / 跟上次重复。最多重试2次，仍不行就丢弃不显示
+        var reason='';
+        if(isFrame(note))reason='frame';
+        else if(isOffTopic(text,note))reason='offtopic';
+        else if(isRepeat(note))reason='repeat';
+        if(reason){
+          if(!retryReason){generateTurn(text,who,reason);return;} // 第一次重试，带针对性警告
+          if(retryReason==='frame'&&reason==='frame'){ // 框架句第二次仍犯：剥掉前缀兜底
+            note=note.replace(/^(聊聊|谈谈|说说|讲讲|大家|家人们|我们来|接下来|下面|可以转到|这个话题|不如|要不|我们今天|怎么判断|如何看待)[，,、\s]*/,'').trim();
+            if(!note)throw new Error('empty');
+          }else{ // 跑题/重复重试后仍不合格：丢弃，宁可少一条也不放废话
+            $('genState').textContent='这条不合适 · 已跳过';
+            finish();return;
+          }
         }
         var heard=isIdle?'（直播间冷场了）':text;
         scriptLines.push({heard:heard,note:note,who:who});
