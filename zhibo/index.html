@@ -6,42 +6,63 @@
 <title>直播工具箱</title>
 <style>
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-body{font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:#0b1020;color:#eef2ff;min-height:100vh;overflow-x:hidden}
-.bg{position:fixed;inset:0;background:radial-gradient(60% 40% at 20% 10%,rgba(120,80,255,.18),transparent),radial-gradient(50% 40% at 85% 80%,rgba(0,180,200,.14),transparent),#0b1020;z-index:-1}
-.page{display:none;max-width:720px;margin:0 auto;padding:16px 14px 90px}
-.page.on{display:block}
-h1{font-size:26px;text-align:center;padding:8px 0 2px}
-.sub{text-align:center;color:#8b93b5;font-size:13px;margin-bottom:18px}
-.card{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.09);border-radius:16px;padding:18px;margin-bottom:14px;cursor:pointer;transition:.2s}
-.card:active{transform:scale(.98)}
-.card h2{font-size:19px;margin-bottom:6px;color:#7df3ff}
-.card p{font-size:13px;color:#a8b0d0;line-height:1.6}
-.card.debate h2{color:#ff9ad5}
-.topbar{display:flex;align-items:center;gap:10px;margin-bottom:12px}
-.back{width:38px;height:38px;border-radius:50%;background:rgba(255,255,255,.08);border:none;color:#fff;font-size:18px;cursor:pointer}
-.mic{flex:1;height:52px;border-radius:26px;border:none;font-size:17px;font-weight:700;cursor:pointer;color:#06121f;background:linear-gradient(135deg,#5ff3ff,#7dffa8)}
-.mic.rec{background:linear-gradient(135deg,#ff5f6d,#ff9a5a);color:#fff;animation:pulse 1.2s infinite}
-@keyframes pulse{50%{box-shadow:0 0 0 12px rgba(255,95,109,.15)}}
-.topic{width:100%;height:44px;border-radius:12px;border:1px solid rgba(255,255,255,.15);background:rgba(0,0,0,.3);color:#fff;padding:0 14px;font-size:15px;margin-bottom:10px;outline:none}
-.topic::placeholder{color:#5a6280}
-.caption{background:rgba(0,0,0,.35);border-radius:12px;padding:10px 14px;font-size:13px;color:#9aa4c8;min-height:42px;margin-bottom:14px;line-height:1.5}
-.caption b{color:#7df3ff;font-weight:400}
-.tip{background:linear-gradient(160deg,rgba(95,243,255,.1),rgba(255,255,255,.04));border:1px solid rgba(95,243,255,.25);border-radius:16px;padding:16px;margin-bottom:12px;animation:in .35s}
-.tip.debate{background:linear-gradient(160deg,rgba(255,95,210,.1),rgba(255,255,255,.04));border-color:rgba(255,95,210,.3)}
-@keyframes in{from{opacity:0;transform:translateY(-8px)}}
-.tip .tag{display:inline-block;font-size:11px;padding:3px 10px;border-radius:10px;background:rgba(95,243,255,.15);color:#7df3ff;margin-bottom:8px}
-.tip.debate .tag{background:rgba(255,95,210,.15);color:#ff9ad5}
-.tip h3{font-size:20px;line-height:1.45;color:#fff;margin-bottom:6px}
-.tip .say{font-size:16px;line-height:1.7;color:#dfe6ff;background:rgba(0,0,0,.25);border-left:3px solid #5ff3ff;padding:10px 12px;border-radius:0 10px 10px 0}
+body{font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:#060a18;color:#eef2ff;min-height:100vh;overflow-x:hidden}
+.bg{position:fixed;inset:0;z-index:-1;background:
+ radial-gradient(45% 32% at 18% 8%,rgba(124,92,255,.22),transparent 70%),
+ radial-gradient(40% 30% at 85% 22%,rgba(0,190,210,.16),transparent 70%),
+ radial-gradient(50% 38% at 70% 90%,rgba(255,80,190,.10),transparent 70%),
+ linear-gradient(180deg,#060a18 0%,#0a0f24 60%,#060a18 100%)}
+.bg::after{content:"";position:absolute;inset:0;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)' opacity='.035'/%3E%3C/svg%3E")}
+.page{display:none;max-width:680px;margin:0 auto;padding:20px 18px 110px}
+.page.on{display:block;animation:pagein .3s ease}
+@keyframes pagein{from{opacity:0;transform:translateY(10px)}}
+h1{font-size:30px;text-align:center;padding:14px 0 4px;font-weight:800;letter-spacing:1px;background:linear-gradient(92deg,#7df3ff 10%,#9db4ff 50%,#ff9ad5 90%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{text-align:center;color:#7f88ad;font-size:12.5px;margin-bottom:24px;letter-spacing:.5px}
+.card{position:relative;background:linear-gradient(160deg,rgba(255,255,255,.07),rgba(255,255,255,.025));border:1px solid rgba(255,255,255,.1);border-radius:20px;padding:20px 20px 18px;margin-bottom:16px;cursor:pointer;transition:.25s;overflow:hidden}
+.card::before{content:"";position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,#5ff3ff 30%,#7c5cff 70%,transparent);opacity:.7}
+.card.debate::before{background:linear-gradient(90deg,transparent,#ff5fd2 30%,#ff9a5a 70%,transparent)}
+.card:hover{transform:translateY(-2px);border-color:rgba(125,243,255,.35);box-shadow:0 12px 32px rgba(0,0,0,.35)}
+.card:active{transform:scale(.985)}
+.card h2{font-size:19px;margin-bottom:8px;color:#fff;font-weight:700;display:flex;align-items:center;gap:8px}
+.card h2::after{content:"›";margin-left:auto;color:#5a6280;font-size:22px;font-weight:400}
+.card p{font-size:13px;color:#9aa4c8;line-height:1.75}
+.card.debate h2{color:#fff}
+.card .em{color:#7df3ff}
+.card.debate .em{color:#ff9ad5}
+.topbar{display:flex;align-items:center;gap:12px;margin-bottom:16px}
+.back{width:42px;height:42px;border-radius:14px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);color:#cfd6f2;font-size:19px;cursor:pointer;transition:.2s;flex:0 0 42px}
+.back:hover{background:rgba(255,255,255,.14)}
+.mic{flex:1;height:54px;border-radius:16px;border:none;font-size:16.5px;font-weight:700;cursor:pointer;color:#04121c;background:linear-gradient(135deg,#4de8ff,#63ffb0);box-shadow:0 6px 22px rgba(64,224,255,.25);transition:.25s;letter-spacing:.5px}
+.mic:hover{filter:brightness(1.08)}
+.mic.rec{background:linear-gradient(135deg,#ff4d6d,#ff9a5a);color:#fff;box-shadow:0 6px 26px rgba(255,80,100,.35);animation:pulse 1.4s infinite}
+@keyframes pulse{50%{box-shadow:0 6px 34px rgba(255,80,100,.55)}}
+.topic{width:100%;height:46px;border-radius:14px;border:1px solid rgba(255,255,255,.13);background:rgba(10,14,30,.55);color:#eef2ff;padding:0 16px;font-size:14.5px;margin-bottom:10px;outline:none;transition:.2s}
+.topic:focus{border-color:rgba(125,243,255,.5);box-shadow:0 0 0 3px rgba(95,243,255,.12)}
+.topic::placeholder{color:#525a78}
+.caption{background:rgba(8,12,26,.6);border:1px solid rgba(255,255,255,.08);border-radius:14px;padding:12px 16px;font-size:13px;color:#9aa4c8;min-height:46px;margin-bottom:16px;line-height:1.6;backdrop-filter:blur(6px)}
+.caption b{color:#7df3ff;font-weight:600}
+.tip{position:relative;background:linear-gradient(160deg,rgba(95,243,255,.10),rgba(255,255,255,.03));border:1px solid rgba(95,243,255,.28);border-radius:18px;padding:16px 18px;margin-bottom:14px;animation:in .4s cubic-bezier(.2,.8,.3,1);box-shadow:0 8px 24px rgba(0,0,0,.25)}
+.tip.debate{background:linear-gradient(160deg,rgba(255,95,210,.10),rgba(255,255,255,.03));border-color:rgba(255,95,210,.32)}
+@keyframes in{from{opacity:0;transform:translateY(-10px) scale(.98)}}
+.tip .tag{display:inline-block;font-size:10.5px;padding:4px 12px;border-radius:20px;background:rgba(95,243,255,.14);color:#7df3ff;margin-bottom:10px;letter-spacing:.5px;border:1px solid rgba(95,243,255,.2)}
+.tip.debate .tag{background:rgba(255,95,210,.14);color:#ff9ad5;border-color:rgba(255,95,210,.25)}
+.tip h3{font-size:19px;line-height:1.5;color:#fff;margin-bottom:10px;font-weight:700}
+.tip h3 span{font-size:13px;color:#7f88ad;font-weight:400}
+.tip .say{font-size:15.5px;line-height:1.8;color:#e3eaff;background:rgba(4,8,20,.5);border-left:3px solid #5ff3ff;padding:12px 14px;border-radius:0 12px 12px 0;position:relative}
+.tip .say::before{content:"“";position:absolute;right:10px;top:0;font-size:34px;color:rgba(125,243,255,.15);font-family:serif}
 .tip.debate .say{border-color:#ff5fd2}
 .btnrow{display:flex;gap:10px;margin-top:4px}
-.sbtn{flex:1;height:44px;border-radius:12px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:#dfe6ff;font-size:14px;cursor:pointer}
-.sbtn:active{background:rgba(255,255,255,.15)}
-.badge{position:fixed;bottom:0;left:0;right:0;background:rgba(8,10,24,.92);backdrop-filter:blur(8px);border-top:1px solid rgba(255,255,255,.08);padding:10px 14px;display:flex;gap:8px;max-width:720px;margin:0 auto}
-.badge button{flex:1;height:46px;border-radius:12px;border:none;font-size:15px;font-weight:600;cursor:pointer}
-#aiPanel{display:none;background:rgba(0,0,0,.4);border:1px solid rgba(255,255,255,.12);border-radius:14px;padding:14px;margin-bottom:12px}
-#aiPanel input{width:100%;height:40px;border-radius:10px;border:1px solid rgba(255,255,255,.15);background:rgba(0,0,0,.4);color:#fff;padding:0 12px;font-size:13px;margin-bottom:8px;outline:none}
-.warn{color:#ffb35a;font-size:12px;text-align:center;margin:8px 0}
+.sbtn{flex:1;height:46px;border-radius:14px;border:1px solid rgba(255,255,255,.14);background:linear-gradient(160deg,rgba(255,255,255,.09),rgba(255,255,255,.04));color:#dfe6ff;font-size:13.5px;cursor:pointer;transition:.2s;font-weight:600}
+.sbtn:hover{background:rgba(255,255,255,.16);border-color:rgba(125,243,255,.35)}
+.sbtn:active{transform:scale(.96)}
+.badge{position:fixed;bottom:0;left:0;right:0;background:rgba(8,11,24,.88);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-top:1px solid rgba(255,255,255,.08);padding:12px 14px calc(12px + env(safe-area-inset-bottom));display:flex;gap:8px;max-width:680px;margin:0 auto}
+.badge button{flex:1;height:46px;border-radius:14px;border:none;font-size:14px;font-weight:700;cursor:pointer}
+#aiPanel{display:none;background:rgba(8,12,26,.7);border:1px solid rgba(255,255,255,.12);border-radius:16px;padding:16px;margin-bottom:14px;backdrop-filter:blur(8px)}
+#aiPanel input{width:100%;height:42px;border-radius:12px;border:1px solid rgba(255,255,255,.14);background:rgba(4,8,20,.6);color:#fff;padding:0 14px;font-size:13px;margin-bottom:10px;outline:none;transition:.2s}
+#aiPanel input:focus{border-color:rgba(125,243,255,.5)}
+.warn{color:#8f98bc;font-size:11.5px;text-align:center;margin:14px 0;letter-spacing:.3px}
+::-webkit-scrollbar{width:6px}
+::-webkit-scrollbar-thumb{background:rgba(255,255,255,.12);border-radius:3px}
 .hide{display:none}
 </style>
 </head>
@@ -54,11 +75,11 @@ h1{font-size:26px;text-align:center;padding:8px 0 2px}
   <div class="sub">语音直播间专用 · 实时提示 · 免费无需注册</div>
   <div class="card" onclick="go('t1')">
     <h2>① 直播嘴替 <span style="font-size:12px;color:#8b93b5">情感心理干货</span></h2>
-    <p>开着它讲课：自动听你讲的内容，实时推送<b style="color:#7df3ff">下一句可以这么讲</b>——40+个心理学概念、口语化话术、观点自动跳跃，告别冷场和车轱辘话。</p>
+    <p>开着它讲课：自动听你讲的内容，实时推送<b class="em">下一句可以这么讲</b>——40+个心理学概念、口语化话术、观点自动跳跃，告别冷场和车轱辘话。</p>
   </div>
   <div class="card debate" onclick="go('t2')">
     <h2>② 辩论嘴替 <span style="font-size:12px;color:#8b93b5">找漏洞·给反驳</span></h2>
-    <p>连麦争论时开着它：自动听对方发言，几秒内识别<b style="color:#ff9ad5">逻辑漏洞</b>（以偏概全、滑坡谬误、偷换概念…12类），并给你一句能直接开口的反驳。</p>
+    <p>连麦争论时开着它：自动听对方发言，几秒内识别<b class="em">逻辑漏洞</b>（以偏概全、滑坡谬误、偷换概念…12类），并给你一句能直接开口的反驳。</p>
   </div>
   <div class="warn">建议使用 Chrome / Edge 浏览器，需允许麦克风权限</div>
 </div>
@@ -375,5 +396,16 @@ window.addEventListener("load",function(){
 });
 })();
 </script>
+<style>
+/* v2.3 移动端适配：徽标避让 + dock 按钮压缩 */
+@media(max-width:640px){
+  #v2badge{top:auto;bottom:78px;left:10px}
+  .shield{top:auto;bottom:78px;right:10px}
+  .badge button{font-size:11.5px;height:42px;white-space:nowrap;padding:0 2px;border-radius:12px}
+  .badge{gap:6px}
+  .tip h3{font-size:17px}
+  .tip .say{font-size:14.5px}
+}
+</style>
 </body>
 </html>
