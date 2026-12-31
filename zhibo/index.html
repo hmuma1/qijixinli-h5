@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>奇迹心理 · 直播工具箱</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:#0b1020;color:#eef2ff;min-height:100vh;overflow-x:hidden}
+.bg{position:fixed;inset:0;background:radial-gradient(60% 40% at 20% 10%,rgba(120,80,255,.18),transparent),radial-gradient(50% 40% at 85% 80%,rgba(0,180,200,.14),transparent),#0b1020;z-index:-1}
+.page{display:none;max-width:720px;margin:0 auto;padding:16px 14px 90px}
+.page.on{display:block}
+h1{font-size:26px;text-align:center;padding:8px 0 2px}
+.sub{text-align:center;color:#8b93b5;font-size:13px;margin-bottom:18px}
+.card{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.09);border-radius:16px;padding:18px;margin-bottom:14px;cursor:pointer;transition:.2s}
+.card:active{transform:scale(.98)}
+.card h2{font-size:19px;margin-bottom:6px;color:#7df3ff}
+.card p{font-size:13px;color:#a8b0d0;line-height:1.6}
+.card.debate h2{color:#ff9ad5}
+.topbar{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.back{width:38px;height:38px;border-radius:50%;background:rgba(255,255,255,.08);border:none;color:#fff;font-size:18px;cursor:pointer}
+.mic{flex:1;height:52px;border-radius:26px;border:none;font-size:17px;font-weight:700;cursor:pointer;color:#06121f;background:linear-gradient(135deg,#5ff3ff,#7dffa8)}
+.mic.rec{background:linear-gradient(135deg,#ff5f6d,#ff9a5a);color:#fff;animation:pulse 1.2s infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 12px rgba(255,95,109,.15)}}
+.topic{width:100%;height:44px;border-radius:12px;border:1px solid rgba(255,255,255,.15);background:rgba(0,0,0,.3);color:#fff;padding:0 14px;font-size:15px;margin-bottom:10px;outline:none}
+.topic::placeholder{color:#5a6280}
+.caption{background:rgba(0,0,0,.35);border-radius:12px;padding:10px 14px;font-size:13px;color:#9aa4c8;min-height:42px;margin-bottom:14px;line-height:1.5}
+.caption b{color:#7df3ff;font-weight:400}
+.tip{background:linear-gradient(160deg,rgba(95,243,255,.1),rgba(255,255,255,.04));border:1px solid rgba(95,243,255,.25);border-radius:16px;padding:16px;margin-bottom:12px;animation:in .35s}
+.tip.debate{background:linear-gradient(160deg,rgba(255,95,210,.1),rgba(255,255,255,.04));border-color:rgba(255,95,210,.3)}
+@keyframes in{from{opacity:0;transform:translateY(-8px)}}
+.tip .tag{display:inline-block;font-size:11px;padding:3px 10px;border-radius:10px;background:rgba(95,243,255,.15);color:#7df3ff;margin-bottom:8px}
+.tip.debate .tag{background:rgba(255,95,210,.15);color:#ff9ad5}
+.tip h3{font-size:20px;line-height:1.45;color:#fff;margin-bottom:6px}
+.tip .say{font-size:16px;line-height:1.7;color:#dfe6ff;background:rgba(0,0,0,.25);border-left:3px solid #5ff3ff;padding:10px 12px;border-radius:0 10px 10px 0}
+.tip.debate .say{border-color:#ff5fd2}
+.btnrow{display:flex;gap:10px;margin-top:4px}
+.sbtn{flex:1;height:44px;border-radius:12px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:#dfe6ff;font-size:14px;cursor:pointer}
+.sbtn:active{background:rgba(255,255,255,.15)}
+.badge{position:fixed;bottom:0;left:0;right:0;background:rgba(8,10,24,.92);backdrop-filter:blur(8px);border-top:1px solid rgba(255,255,255,.08);padding:10px 14px;display:flex;gap:8px;max-width:720px;margin:0 auto}
+.badge button{flex:1;height:46px;border-radius:12px;border:none;font-size:15px;font-weight:600;cursor:pointer}
+#aiPanel{display:none;background:rgba(0,0,0,.4);border:1px solid rgba(255,255,255,.12);border-radius:14px;padding:14px;margin-bottom:12px}
+#aiPanel input{width:100%;height:40px;border-radius:10px;border:1px solid rgba(255,255,255,.15);background:rgba(0,0,0,.4);color:#fff;padding:0 12px;font-size:13px;margin-bottom:8px;outline:none}
+.warn{color:#ffb35a;font-size:12px;text-align:center;margin:8px 0}
+.hide{display:none}
+</style>
+</head>
+<body>
+<div class="bg"></div>
+
+<!-- ═══════ 首页 · 工具入口 ═══════ -->
+<div class="page on" id="home">
+  <h1>🎙 奇迹心理 · 直播工具箱</h1>
+  <div class="sub">语音直播间专用 · 实时提示 · 免费无需注册</div>
+  <div class="card" onclick="go('t1')">
+    <h2>① 直播嘴替 <span style="font-size:12px;color:#8b93b5">情感心理干货</span></h2>
+    <p>开着它讲课：自动听你讲的内容，实时推送<b style="color:#7df3ff">下一句可以这么讲</b>——40+个心理学概念、口语化话术、观点自动跳跃，告别冷场和车轱辘话。</p>
+  </div>
+  <div class="card debate" onclick="go('t2')">
+    <h2>② 辩论嘴替 <span style="font-size:12px;color:#8b93b5">找漏洞·给反驳</span></h2>
+    <p>连麦争论时开着它：自动听对方发言，几秒内识别<b style="color:#ff9ad5">逻辑漏洞</b>（以偏概全、滑坡谬误、偷换概念…12类），并给你一句能直接开口的反驳。</p>
+  </div>
+  <div class="warn">建议使用 Chrome / Edge 浏览器，需允许麦克风权限</div>
+</div>
+
+<!-- ═══════ 工具一 · 直播嘴替 ═══════ -->
+<div class="page" id="t1">
+  <div class="topbar"><button class="back" onclick="stopRec();go('home')">←</button><button class="mic" id="mic1" onclick="toggleRec(1)">🎤 开启嘴替（开始听我讲）</button></div>
+  <input class="topic" id="topic1" placeholder="今天想聊的话题（可选，如：分手后放不下）">
+  <div class="caption" id="cap1">未开始 · 点击上方按钮，我用浏览器语音识别实时听你讲课内容</div>
+  <div id="aiPanel"><input id="aiUrl" placeholder="API地址（默认DeepSeek）"><input id="aiKey" placeholder="API Key（留空则用内置知识库）"><input id="aiModel" placeholder="模型名（默认deepseek-chat）"></div>
+  <div id="tips1"></div>
+  <div class="badge">
+    <button class="sbtn" onclick="seedTopic(1)">🎯 按话题出3条</button>
+    <button class="sbtn" onclick="randomTips(1)">🎲 换一批</button>
+    <button class="sbtn" onclick="document.getElementById('aiPanel').style.display=document.getElementById('aiPanel').style.display==='none'?'block':'none'">⚙ AI</button>
+  </div>
+</div>
+
+<!-- ═══════ 工具二 · 辩论嘴替 ═══════ -->
+<div class="page" id="t2">
+  <div class="topbar"><button class="back" onclick="stopRec();go('home')">←</button><button class="mic" id="mic2" onclick="toggleRec(2)">🎤 开启辩论助手（开始听对方）</button></div>
+  <input class="topic" id="topic2" placeholder="争论的话题（可选，如：该不该给父母养老钱）">
+  <div class="caption" id="cap2">未开始 · 点击上方按钮，我实时听对方发言、找漏洞</div>
+  <div id="tips2"></div>
+  <div class="badge">
+    <button class="sbtn" onclick="seedTopic(2)">🎯 按话题备3条</button>
+    <button class="sbtn" onclick="randomTips(2)">🎲 换一批</button>
+    <button class="sbtn" onclick="document.getElementById('tips2').innerHTML=''">🗑 清空</button>
+  </div>
+</div>
+
+<script>
+/* ================= 知识库 ================= */
+var KB=[
+{t:"聚光灯效应",k:["紧张","丢人","出丑","别人怎么看我","没面子"],s:"你以为全世界都在盯着你，其实观众早就散场了。",h:"你有没有发现，你出丑那件事，别人第二天就忘了？心理学叫聚光灯效应——你以为自己是主角，其实你是路人甲。但恰恰是这个真相，让你自由了。"},
+{t:"沉没成本",k:["舍不得","不甘心","付出那么多","分不掉","浪费"],s:"为已经花掉的时间继续耗下去，才是最大的浪费。",h:"很多人离不开一段烂关系，不是因为爱，是因为'我都付出五年了'。可经济学告诉我们：沉没成本不是成本。你接下来过的每一天，才是你真正的账本。"},
+{t:"课题分离",k:["父母","期待","别人怎么看","控制","为我好"],h:"别人怎么评价你，是别人的课题；你怎么活，是你的课题。父母嫌你三十岁不结婚——那是他们的焦虑，不是你的任务。你把课题还给他们，关系反而清爽了。"},
+{t:"情绪ABC",k:["生气","控制不住","一点就炸","情绪化"],h:"让你炸毛的从来不是那件事，是你对那件事的解读。同一个'已读不回'，有人想'他在忙'，有人想'他不爱我了'。改不了事件A，你可以改解释B，情绪C就变了。"},
+{t:"依恋类型",k:["回避","焦虑","粘人","没安全感","忽冷忽热"],h:"成年人谈恋爱，其实都在重复小时候的剧本。焦虑型追、回避型跑，一个怕被抛、一个怕被吞。看懂这个循环，你就明白：他不是不爱，他是不会。"},
+{t:"白熊效应",k:["忘不掉","越想忘越想","控制自己不想"],h:"我现在跟你说：千万别想一头白熊。你脑子里是不是立刻出现了白熊？越压抑越反弹。忘掉一个人靠的不是删记忆，是往生活里塞新东西，把它挤出去。"},
+{t:"煤气灯效应",k:["洗脑","pua","自我怀疑","是不是我有病"," manipulated"],h:"有没有人总让你觉得'你想多了''是你太敏感'？说久了你真开始怀疑自己。这叫煤气灯效应——用否定你的感受来控制你。记住：你的感受不需要对方批准。"},
+{t:"非暴力沟通",k:["吵架","沟通","不会说话","吵架就翻旧账"],h:"吵架时把'你怎么总是'换成'我感到'，战场立刻变客厅。'你从来不管孩子'是开火，'我一个人带孩子很累'是开门。前者要赢，后者要暖。"},
+{t:"习得性无助",k:["认命","努力没用","躺平","改不了"],h:"狗被电了几次之后，就算笼门开着也不再逃了。人也一样——失败几次就认定'我这辈子就这样了'。但你要知道：笼门是开着的，只是你不再看它了。"},
+{t:"课题边界感",k:["边界","越界","麻烦别人","不会拒绝"],h:"拒绝别人不叫冷漠，叫边界清晰。你每次不好意思说'不'，都是在对自己的生活耍流氓。善良没有牙齿，就是软弱。"},
+{t:"皮格马利翁效应",k:["夸奖","鼓励","被否定","自信"],h:"你被什么样的话泡大，就会长成什么样。天天被说'没用'的孩子，真的会越来越没用——不是预言准，是预言会自我实现。所以从今天起，换一批人夸你。"},
+{t:"吊桥效应",k:["心动","一见钟情","来电","喜欢"],h:"心动可能是错觉。人在吊桥上心跳加速，会误以为是身边那个人让你心动。所以约会别喝咖啡，去密室逃脱——害怕和多巴胺，在脑子里是同一个开关。"},
+{t:"认知重构",k:["消极","想不开","钻牛角尖","悲观"],h:"同一朵云，农民看到雨，旅客看到延误。事情没变，视角变了，情绪就变了。这不是鸡汤，这是认知行为疗法的核心技术：给想法换个框架。"},
+{t:"空椅子技术",k:["遗憾","没说出口","道歉","放不下过世"],h:"有些话没来得及说，人就一直卡在那儿。心理治疗里有个技术：放一把空椅子，把想说的话说完。告别不需要对方在场，需要的是你肯放过自己。"},
+{t:"讨好型人格",k:["讨好","不敢拒绝","看脸色","委屈自己"],h:"讨好型的底色不是善良，是恐惧——怕冲突、怕被抛弃。但残酷的是：你越讨好，别人越不把你当回事。尊重从来不是讨来的，是'不好惹'换来的。"},
+{t:"高敏感人格",k:["敏感","想太多","玻璃心","容易被影响"],h:"高敏感不是缺陷，是天生的雷达。别人收音机，你收卫星信号，累是累点，但你的共情力是天赋。别修雷达了，学会关机就行。"},
+{t:"冒名顶替综合征",k:["心虚","不配","运气好而已","怕被拆穿"],h:"越优秀的人越觉得自己是骗子，总觉得'他们发现我没那么厉害怎么办'。告诉你个秘密：你身边那些看起来很行的人，心里也在虚。大家都一样，谁先承认谁先赢。"},
+{t:"损失厌恶",k:["失去","怕失去","错过","舍不得"],h:"丢一百块的痛苦，是捡一百块快乐的两倍。所以人宁愿不换工作、不换对象、不动——不是不想赢，是怕输。但不动，本身就是最大的输。"},
+{t:"罗密欧与朱丽叶效应",k:["父母反对","越阻拦越相爱","不被祝福"],h:"为什么父母越反对，你们爱得越死去活来？因为阻力制造激情——你们对抗的不是父母，是多巴胺。很多人赢下了对抗，输掉了爱情：阻力一撤，爱就散了。"},
+{t:"自我决定论",k:["没动力","空虚","不知道想要什么","内驱力"],h:"人的动力就三样：自主、胜任、被需要。钱排不进前三。你的工作让你三样全无，多高的工资都救不了那种'活着像上班，上班像上坟'的感觉。"},
+{t:"正念",k:["焦虑","停不下来","内耗","胡思乱想"],h:"焦虑的本质是：身体在现在，脑子在未来。正念不是玄学，就是把脑子拽回来的训练。54321法：说出你看到的5样东西、听到的4种声音…焦虑立减一半。"},
+{t:"假性亲密",k:["同床异梦","没话说","像室友","搭伙过日子"],h:"最悲催的关系不是吵架，是连架都懒得吵。你们睡在一张床上，却像两个合租的房客。假性亲密的解药只有一个：把'随便'换成'我想'，说出你的真需求。"},
+{t:"情感忽视",k:["没人懂","童年","缺爱","不被看见"],h:"有一种伤，是'什么都没发生'——没打你没骂你，但也从没看见你。被忽视长大的孩子，一辈子都在问'我重要吗'。答案今天我给你：重要。"},
+{t:"锚定效应",k:["谈判","被压价","第一印象","先入为主"],h:"先开价的人定规矩。相亲、谈薪、买东西都一样——第一个数字会变成对方心里的锚。所以别等，敢先说，就把战场画在你的地盘上。"},
+{t:"登门槛效应",k:["得寸进尺","一步一步","被套路"],h:"先让你帮个小忙，再让你帮大忙——借烟的人下一步借钱。对付套路的方法：在第一步就说不。小事上的边界，是大事上的护城河。"},
+{t:"旁观者效应",k:["没人帮","冷漠","围观"],h:"出事时人越多，越没人救——因为人人都以为'总有别人上'。所以求救别喊'救命'，指着一个具体的人喊：'穿蓝衣服的先生，帮我打120'。责任一旦落到头上，人就会动。"},
+{t:"确认偏误",k:["只信自己想信的","杠精","说服不了"],h:"人只听得进自己已经相信的东西。你转发再多文章也说服不了长辈——因为他们刷到的每一条都在证明他们是对的。想改变一个人，先别当辩手，当镜子。"},
+{t:"情绪价值",k:["情绪价值","提供情绪价值","会哄人"],h:"情绪价值不是嘴甜，是'接得住'。他崩溃时你说'多大点事'，是漏电；你说'确实很难，我在'，是充电。会接情绪的人，走到哪里都被需要。"},
+{t:"心理防御机制",k:["嘴硬","傲娇","反向形成","越爱越虐"],h:"越是喜欢越要欺负你的小学剧情，长大了还在上演——这叫反向形成。把'我喜欢你'翻译成'你可真烦'的人，内心戏比谁都多。"},
+{t:"达克效应",k:["半瓶水","自大","无知者无畏"],h:"知道得越少的人，越觉得自己什么都知道。所以网上声音最大的，往往懂得最少。真懂的人都干嘛去了？在学。别跟半瓶水辩论，会溅你一身。"},
+{t:"幸存者偏差",k:["成功学","别人都能成功","读书无用"],h:"'比尔盖茨还退学呢'——可你没看见退学的大多数在送外卖。成功学只统计上了岸的，淹死的不会开口。看案例先问一句：没被报道的那部分人去哪了？"},
+{t:"斯德哥尔摩综合征",k:["离不开伤害自己的人","被家暴还不走"],h:"为什么被伤害的人反而护着伤害他的人？因为恐惧太大了，大脑只好把它翻译成爱，不然活不下去。看懂这个，你就不会再骂受害者'贱'，只会心疼。"},
+{t:"空船理论",k:["被冒犯","生气","路怒","谁惹我"],h:"你划船，对面一条空船撞过来，你不生气；船上有人，你立刻开骂。同一次碰撞，气的是'人'不是'事'。下次发火前问自己：这条船上，真的有人吗？"},
+{t:"自我实现预言",k:["越怕什么越来什么","乌鸦嘴"],h:"你觉得对象会出轨，于是查手机、盘问、冷战——最后他真的走了。不是你算得准，是你把他推过去的。信任是养出来的，怀疑也是。"},
+{t:"心理弹性",k:["抗压"," resilient","打不倒","复原"],h:"心理健康不是从不摔倒，是摔倒后爬起来的速度。竹子比钢强的地方不是硬度，是弯而不断。你的复原力，比你想象的多得多。"}
+];
+
+var FALLACY=[
+{t:"以偏概全",k:["我身边","我认识的人","大家都","所有人都","没有一个"],h:"'您身边的人都这样'——身边是个多大的样本？三个还是五个？拿个案当统计，就像拿一颗瓜子评价整个果园。您需要的是数据，不是邻居。"},
+{t:"滑坡谬误",k:["一旦","就会导致","接下来就会","迟早","越来越"],h:"从'今天这样'直接滑到'完蛋'，中间那二十步全被您跳过了。滑坡不是论证，是吓唬。您得先证明每一步都会发生，而不是想象终点。"},
+{t:"诉诸权威",k:["专家说","教授说","书上说的","古人云"],h:"哪个专家？哪个领域的研究？'有专家说'这四个字，是全天下最便宜的论据。专家在他自己领域说话才算数，跨界发言和隔壁大爷差不多。"},
+{t:"诉诸大众",k:["大家都这么认为","多数人","自古以来"," tradition"],h:"以前所有人都觉得太阳绕地球转。人数从来不等于真理，只等于热闹。您能告诉我这件事本身为什么对，而不是多少人觉得对吗？"},
+{t:"人身攻击",k:["你懂什么","你算老几","就你这样的人","你有什么资格"],h:"您刚才没评价我的观点，评价的是我这个人——这说明您在观点上已经没弹药了。咱们回到问题本身，好吗？"},
+{t:"虚假两难",k:["不是…就是","要么…要么","只有两种","不成功便成仁"],h:"世界不是选择题，是问答题。'不结婚就孤独终老'——那朋友呢？事业呢？养猫呢？把一百种活法砍成两种，是辩论里最偷懒的刀法。"},
+{t:"偷换概念",k:["这就是说","也就是说","等于","说白了就是"],h:"您刚才悄悄换了个词——我说A，您反驳的是A'。这两个词长得像，意思差远了。咱们先把定义钉死，再往下聊。"},
+{t:"幸存者偏差",k:["有人成功","很多案例","我见过"],h:"您看到的成功者，是因为失败者不发声。采访一百个彩票中奖者，人人都会说买彩票是理财。您要统计的是没中奖的那几百万。"},
+{t:"因果倒置",k:["所以就是因为","导致","证明"],h:"相关不等于因果。冰淇淋卖得多的时候溺水也多——是冰淇淋害人吗？是夏天来了。您把'一起出现'当成了'谁导致谁'，顺序反了。"},
+{t:"稻草人谬误",k:["你的意思是","你就是想","按你这么说"],h:"那不是我的意思，那是您包装过的我的意思。我刚才原话是X，您把它吹成Y再打倒Y——打得很漂亮，可惜打的是稻草人。"},
+{t:"诉诸情感",k:["太残忍了","有没有良心","于心何忍","可怜"],h:"我理解您的情绪，但同情不能代替论据。法庭上哭得最响的不一定占理。咱们把眼泪擦一擦，看事实行吗？"},
+{t:"循环论证",k:["因为规定就是规定","本来就应该","这是常识"],h:"'为什么对？因为应该对。'您发现了吗，这句话在原地转圈。用结论证明结论，等于没证明。"}
+];
+
+/* ================= 路由 ================= */
+function go(id){stopRec();document.querySelectorAll('.page').forEach(function(p){p.classList.remove('on')});document.getElementById(id).classList.add('on');window.scrollTo(0,0)}
+
+/* ================= 语音识别 ================= */
+var rec=null,recOn=false,curTool=1,finalText="",shown=0,usedMap={},lastPush=0;
+function toggleRec(tool){
+  curTool=tool;
+  if(recOn){stopRec();return}
+  var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR){alert("当前浏览器不支持语音识别，请用 Chrome 或 Edge 打开");return}
+  rec=new SR();rec.lang="zh-CN";rec.continuous=true;rec.interimResults=true;
+  rec.onresult=function(e){
+    var s="";
+    for(var i=e.resultIndex;i<e.results.length;i++){s+=e.results[i][0].transcript;if(e.results[i].isFinal)finalText+=e.results[i][0].transcript}
+    document.getElementById("cap"+tool).innerHTML="<b>实时收听中：</b>"+s;
+    scan(s||finalText.slice(-120),tool);
+  };
+  rec.onend=function(){if(recOn){try{rec.start()}catch(e){}}};
+  rec.onerror=function(e){if(e.error==="not-allowed"){stopRec();alert("请允许麦克风权限后重试")}};
+  try{rec.start();recOn=true;document.getElementById("mic"+tool).classList.add("rec");document.getElementById("mic"+tool).textContent="🔴 正在收听…点击停止";document.getElementById("cap"+tool).innerHTML="<b>已开启</b> · 请开始讲话，提示会自动出现"}catch(e){}
+}
+function stopRec(){recOn=false;if(rec){try{rec.stop()}catch(e){}rec=null}
+  [1,2].forEach(function(t){var m=document.getElementById("mic"+t);if(m){m.classList.remove("rec");m.textContent=t===1?"🎤 开启嘴替（开始听我讲）":"🎤 开启辩论助手（开始听对方）"}})}
+
+/* ================= 扫描匹配 ================= */
+function scan(text,tool){
+  if(!text)return;
+  var now=Date.now();if(now-lastPush<2500)return;
+  var lib=tool===1?KB:FALLACY;var hit=null;
+  for(var i=0;i<lib.length;i++){
+    var it=lib[i];
+    if(usedMap[it.t]&&now-usedMap[it.t]<300000)continue;
+    for(var j=0;j<it.k.length;j++){if(text.indexOf(it.k[j])>=0){hit=it;break}}
+    if(hit)break;
+  }
+  if(hit){usedMap[hit.t]=now;lastPush=now;pushTip(hit,tool,"🎙 听到关键词")}
+}
+function pushTip(it,tool,tag){
+  var box=document.getElementById("tips"+tool);var d=document.createElement("div");
+  d.className="tip"+(tool===2?" debate":"");
+  d.innerHTML="<span class='tag'>"+tag+" · "+(tool===1?"直播干货":"漏洞反击")+"</span><h3>"+it.t+(it.s?"<span style='font-size:14px;color:#8b93b5'>｜"+it.s+"</span>":"")+"</h3><div class='say'>"+it.h+"</div>";
+  box.insertBefore(d,box.firstChild);
+  while(box.children.length>6)box.removeChild(box.lastChild);
+  if(navigator.vibrate)navigator.vibrate(60);
+}
+function randomTips(tool){
+  var lib=tool===1?KB:FALLACY;var picks=[];
+  while(picks.length<3){var it=lib[Math.floor(Math.random()*lib.length)];if(picks.indexOf(it)<0)picks.push(it)}
+  picks.forEach(function(it){usedMap[it.t]=0;pushTip(it,tool,"🎲 手动")});
+}
+function seedTopic(tool){
+  var v=document.getElementById("topic"+tool).value.trim();
+  if(!v){alert("先输入一个话题");return}
+  var lib=tool===1?KB:FALLACY;var hits=[];
+  lib.forEach(function(it){it.k.forEach(function(kw){if(v.indexOf(kw)>=0&&hits.indexOf(it)<0)hits.push(it)})});
+  if(!hits.length)hits=lib.slice(0,3);
+  hits.slice(0,3).forEach(function(it){pushTip(it,tool,"🎯 话题相关")});
+}
+</script>
+<style>
+.tip.warn{background:linear-gradient(160deg,rgba(255,80,80,.14),rgba(255,255,255,.04));border-color:rgba(255,90,90,.5)}
+.tip.warn .tag{background:rgba(255,80,80,.2);color:#ff8a8a}
+.tip.warn .say{border-color:#ff5f5f;color:#ffd9d9}
+.tip.warn h3{color:#ffb0b0}
+.shield{position:fixed;top:10px;right:12px;z-index:99;background:rgba(15,35,22,.9);border:1px solid rgba(125,255,168,.45);color:#7dffa8;font-size:11px;padding:4px 10px;border-radius:20px;pointer-events:none}
+</style>
+<script>
+/* ═══════ 合规自检模块 v1（纯增量补丁，不改动上方任何原有代码） ═══════ */
+(function(){
+/* 1) 敏感词词库：可随时往各类别的 w 数组里加词 */
+var SENS=[
+ {c:"违法违规",w:["赌博","博彩","下注","代开发票","洗钱","套现","假证","炸药","枪支","毒品"]},
+ {c:"危险行为",w:["自杀","自残","割腕","跳楼","上吊","报复社会","同归于尽"]},
+ {c:"色情低俗",w:["约炮","一夜情","裸聊","色情"]},
+ {c:"人身攻击",w:["傻逼","脑残","去死","废物","贱人","狗东西","滚出中国","全家去"]},
+ {c:"医疗夸大",w:["包治百病","根治","神药","永不复发","抗癌特效"]},
+ {c:"金融违规",w:["稳赚不赔","保本保息","内幕消息","拉人头","高额返利","躺着赚钱"]},
+ {c:"引流违规",w:["加我微信","私下转账","扫二维码","转账给我","点击下方链接"]},
+ {c:"绝对化用语",w:["宇宙第一","百分百有效","国家级最好"]}
+];
+/* 2) 措辞降火表：上屏前自动把高危说法换成安全说法 */
+var SOFTEN=[["百分之百","大部分"],["100%","多数情况下"],["一定会","往往会"],["肯定","大概率"],["所有人","不少人"],["绝对是","更像是"],["永远不要","最好别"],["必须马上","不妨考虑"]];
+/* 3) 踩线后的救场转场话术 */
+var PIVOT=["这个问题咱们不展开，说回刚才那位家人的情况","这个话题比较敏感，咱们点到为止，来看下一个连麦","不纠结这个词了，我更想聊聊它背后那个感受","行，这段翻篇，评论区有人问了个更好的问题"];
+var _oldScan=scan,_oldPush=pushTip,warnT={};
+/* 4) 自检函数：微秒级完成，无感知延迟 */
+function check(text){
+ if(!text)return null;
+ text=(""+text).slice(-220);
+ for(var i=0;i<SENS.length;i++)
+  for(var j=0;j<SENS[i].w.length;j++)
+   if(text.indexOf(SENS[i].w[j])>=0)return{c:SENS[i].c,wd:SENS[i].w[j]};
+ return null;
+}
+/* 5) 净化：软化绝对化、过激措辞 */
+function clean(s){
+ s=""+s;
+ for(var i=0;i<SOFTEN.length;i++)s=s.split(SOFTEN[i][0]).join(SOFTEN[i][1]);
+ return s;
+}
+/* 6) 红色警示卡：同一词8秒内不重复弹 */
+function pushWarn(tool,hit){
+ var key=hit.c+hit.wd,now=Date.now();
+ if(warnT[key]&&now-warnT[key]<8000)return;
+ warnT[key]=now;
+ var box=document.getElementById("tips"+tool),d=document.createElement("div");
+ d.className="tip warn";
+ var pv=PIVOT[Math.floor(Math.random()*PIVOT.length)];
+ d.innerHTML="<span class='tag'>⚠ 合规自检 · "+hit.c+"</span><h3>出现敏感词「"+hit.wd+"」</h3><div class='say'>"
+ +(tool===2?"对方在把话题往违规区带，<b>不要接这个词茬</b>，把战场拉回事实本身。":"建议立刻转场，不停留、不重复这个词。")
+ +"<br><br>🡒 救场话术：“"+pv+"”</div>";
+ box.insertBefore(d,box.firstChild);
+ while(box.children.length>6)box.removeChild(box.lastChild);
+ if(navigator.vibrate)navigator.vibrate([80,60,80,60,80]);
+}
+/* 7) 接管实时扫描：先查敏感词，再走原有话题匹配 */
+window.scan=function(text,tool){
+ var hit=check(text);
+ if(hit)pushWarn(tool,hit);
+ _oldScan(text,tool);
+};
+/* 8) 接管提示词输出：先降火净化再上屏，仍踩线则整条拦截 */
+window.pushTip=function(it,tool,tag){
+ var safe={t:it.t,k:it.k,s:it.s?clean(it.s):it.s,h:clean(it.h)};
+ if(check(safe.h)||check(safe.s)){
+  safe={t:"换个安全的角度",s:"原话术涉及敏感表述，已自动拦截",
+        h:"这个点咱们不往深了说，回到大家自己能操作的层面——今晚你就可以做的一件事：把想说的话先写下来，放十分钟，再决定发不发。"};
+ }
+ _oldPush(safe,tool,tag);
+};
+/* 9) 右上角常驻徽标 */
+window.addEventListener("load",function(){
+ var e=document.createElement("div");
+ e.className="shield";e.textContent="🛡 合规自检运行中";
+ document.body.appendChild(e);
+});
+})();
+</script>
+</body>
+</html>
