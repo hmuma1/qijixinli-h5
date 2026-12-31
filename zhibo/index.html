@@ -346,7 +346,7 @@ window.toggleRec=function(tool){
 window.manualScan=function(t){
   var inp=document.getElementById("manual"+t);
   var v=(inp.value||"").trim();
-  if(!v)return;
+  if(!v){v=t===1?"丢人 出丑 紧张":"我身边的人都这样 大家都这么做";inp.value=v}
   finalText+=" "+v;
   window.scan(v,t);
   inp.value="";
