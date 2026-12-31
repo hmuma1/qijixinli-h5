@@ -283,5 +283,62 @@ window.addEventListener("load",function(){
 });
 })();
 </script>
+<style>
+#v2badge{position:fixed;top:10px;left:12px;z-index:99;background:rgba(95,243,255,.12);border:1px solid rgba(95,243,255,.4);color:#7df3ff;font-size:11px;padding:4px 10px;border-radius:20px;pointer-events:none}
+#compatBanner{position:fixed;top:44px;left:10px;right:10px;z-index:98;background:rgba(120,20,20,.92);border:1px solid rgba(255,90,90,.6);color:#ffd9d9;font-size:13px;padding:10px 14px;border-radius:12px;display:none;line-height:1.5}
+</style>
+<script>
+/* ═══════ v2 诊断补丁（演示/朗读/兼容提示/麦克风诊断） ═══════ */
+(function(){
+var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+function banner(msg){var b=document.getElementById("compatBanner");if(!b){b=document.createElement("div");b.id="compatBanner";document.body.appendChild(b)}b.innerHTML=msg;b.style.display="block"}
+/* 朗读功能 */
+var ttsOn=false;
+window.__tts=function(btn){ttsOn=!ttsOn;btn.textContent=ttsOn?"🔊 朗读:开":"🔊 朗读:关";if(ttsOn&&window.speechSynthesis){var u=new SpeechSynthesisUtterance("提示朗读已开启");u.lang="zh-CN";speechSynthesis.speak(u)}};
+function speak(s){if(!ttsOn||!window.speechSynthesis)return;try{speechSynthesis.cancel();var u=new SpeechSynthesisUtterance((""+s).replace(/<[^>]+>/g,""));u.lang="zh-CN";u.rate=1.05;speechSynthesis.speak(u)}catch(e){}}
+window.addEventListener("load",function(){
+  var v=document.createElement("div");v.id="v2badge";v.textContent="v2 · 诊断版";document.body.appendChild(v);
+  if(!SR)banner("⚠ 当前浏览器不支持语音识别（微信/QQ内置浏览器都不行）。请点右上角「···」选择在浏览器打开，或复制链接到 Chrome/Edge 打开。");
+  /* 给两个工具页底部加 🧪演示 和 🔊朗读 按钮 */
+  document.querySelectorAll(".badge").forEach(function(b,i){
+    var t=i+1;
+    var d=document.createElement("button");d.className="sbtn";d.textContent="🧪 演示";
+    d.onclick=function(){window.scan(t===1?"我总怕在别人面前丢人 出丑":"我认识的人都是这样 大家都这么做",t)};
+    b.insertBefore(d,b.firstChild);
+    var s=document.createElement("button");s.className="sbtn";s.textContent="🔊 朗读:关";s.onclick=function(){window.__tts(s)};
+    b.insertBefore(s,b.firstChild);
+  });
+});
+/* 新提示自动朗读 */
+var _p=window.pushTip;
+window.pushTip=function(it,tool,tag){_p(it,tool,tag);speak(it.h)};
+/* 重写麦克风启动：所有失败都显示原因，不再无声失败 */
+window.toggleRec=function(tool){
+  curTool=tool;
+  var mic=document.getElementById("mic"+tool),cap=document.getElementById("cap"+tool);
+  if(recOn){stopRec();return}
+  if(!SR){cap.innerHTML="<b style='color:#ff8a8a'>⚠ 这个浏览器不支持语音识别</b><br>微信里打不开麦克风，请用 Chrome/Edge 打开本页";banner("⚠ 当前浏览器不支持语音识别：请复制链接到 Chrome/Edge 打开（微信内置浏览器不行）");return}
+  rec=new SR();rec.lang="zh-CN";rec.continuous=true;rec.interimResults=true;
+  rec.onstart=function(){cap.innerHTML="<b style='color:#7dffa8'>● 已开始收听</b>，请直接说话，提示会自动出现"};
+  rec.onresult=function(e){
+    var s="";
+    for(var i=e.resultIndex;i<e.results.length;i++){s+=e.results[i][0].transcript;if(e.results[i].isFinal)finalText+=e.results[i][0].transcript}
+    cap.innerHTML="<b>实时收听中：</b>"+s;
+    window.scan(s||finalText.slice(-120),tool);
+  };
+  rec.onerror=function(e){
+    var m=e.error==="not-allowed"||e.error==="service-not-allowed"?"麦克风权限被拒绝：请点浏览器地址栏的🔒图标，把麦克风设为允许，再重新点击":
+      e.error==="no-speech"?"没听到声音，请离麦克风近一点再说话":
+      e.error==="network"?"语音识别需要联网，请检查网络后重试":("识别中断（"+e.error+"），已自动重试");
+    cap.innerHTML="<b style='color:#ffb35a'>"+m+"</b>";
+    if(e.error==="not-allowed"||e.error==="service-not-allowed"){stopRec();banner("⚠ 麦克风权限被拒绝：点地址栏🔒 → 麦克风 → 允许 → 刷新重试")}
+  };
+  rec.onend=function(){if(recOn){try{rec.start()}catch(e){}}};
+  try{rec.start();recOn=true;mic.classList.add("rec");mic.textContent="🔴 正在收听…点击停止";
+    cap.innerHTML="<b style='color:#7dffa8'>● 正在启动麦克风…</b>如弹出权限请求请点“允许”";
+  }catch(err){cap.innerHTML="<b style='color:#ff8a8a'>启动失败："+err.message+"</b>"}
+};
+})();
+</script>
 </body>
 </html>
