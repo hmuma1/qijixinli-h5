@@ -628,7 +628,7 @@ window.addEventListener("load",function(){
       if(Math.random()<0.8){ask=ASKS[ai++%ASKS.length];say+=" "+ask}
     }
     var tag;
-    if(lastPushAt===0)tag="🚀 开场口播";
+    if(lastPushAt===0&&!hook)tag="🚀 开场口播";
     else if(tool===2)tag="⚡ 实时反驳";
     else tag=rescue?"🧷 递话补位":"⚡ 实时接话";
     window.pushTip({t:it.t,s:it.s,h:say,k:it.k},tool,tag);
