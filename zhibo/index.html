@@ -75,7 +75,7 @@ h1{font-size:30px;text-align:center;padding:14px 0 4px;font-weight:800;letter-sp
   <div class="sub">语音直播间专用 · 实时提示 · 免费无需注册</div>
   <div class="card" onclick="go('t1')">
     <h2>① 直播嘴替 <span style="font-size:12px;color:#8b93b5">情感心理干货</span></h2>
-    <p>开着它讲课：自动听你讲的内容，实时推送<b class="em">下一句可以这么讲</b>——40+个心理学概念、口语化话术、观点自动跳跃，告别冷场和车轱辘话。</p>
+    <p>开着它讲课：边听你讲，边<b class="em">立刻接出下一句能照念的口播台词</b>——顺着你刚说的话往下接，40+个心理学概念自然衔接，不冷场、不乱跳。</p>
   </div>
   <div class="card debate" onclick="go('t2')">
     <h2>② 辩论嘴替 <span style="font-size:12px;color:#8b93b5">找漏洞·给反驳</span></h2>
@@ -318,7 +318,7 @@ var ttsOn=false;
 window.__tts=function(btn){ttsOn=!ttsOn;btn.textContent=ttsOn?"🔊 朗读:开":"🔊 朗读:关";if(ttsOn&&window.speechSynthesis){var u=new SpeechSynthesisUtterance("提示朗读已开启");u.lang="zh-CN";speechSynthesis.speak(u)}};
 function speak(s){if(!ttsOn||!window.speechSynthesis)return;try{speechSynthesis.cancel();var u=new SpeechSynthesisUtterance((""+s).replace(/<[^>]+>/g,""));u.lang="zh-CN";u.rate=1.05;speechSynthesis.speak(u)}catch(e){}}
 window.addEventListener("load",function(){
-  var v=document.createElement("div");v.id="v2badge";v.textContent="v2 · 诊断版";document.body.appendChild(v);
+  var v=document.createElement("div");v.id="v2badge";v.textContent="v4.0 · 实时嘴替";document.body.appendChild(v);
   if(!SR)banner("⚠ 当前浏览器不支持语音识别（微信/QQ内置浏览器都不行）。请点右上角「···」选择在浏览器打开，或复制链接到 Chrome/Edge 打开。");
   /* 给两个工具页底部加 🧪演示 和 🔊朗读 按钮 */
   document.querySelectorAll(".badge").forEach(function(b,i){
@@ -456,34 +456,253 @@ window.addEventListener("load",function(){
 })();
 </script>
 <script>
-/* ═══════ v3.0 实时发散引擎：只要还在说话，每隔几秒自动推新卡，不让场子尬住 ═══════ */
+/* ═══════ v4.0 真·实时嘴替：你边讲，它边接——每张卡都是下一句能直接照念的口播 ═══════ */
 (function(){
-  var shownAt={},lastCard=0,lastSpeech=0;
-  var _push=window.pushTip;
-  window.pushTip=function(it,tool,tag){
-    _push(it,tool,tag);
-    lastCard=Date.now();
-    shownAt[it.t]=Date.now();
+  var NEXT={
+    "聚光灯效应":"冒名顶替综合征","冒名顶替综合征":"达克效应","达克效应":"确认偏误",
+    "确认偏误":"认知重构","认知重构":"情绪ABC","情绪ABC":"正念","正念":"白熊效应",
+    "白熊效应":"心理弹性","心理弹性":"自我实现预言","自我实现预言":"皮格马利翁效应",
+    "皮格马利翁效应":"高敏感人格","高敏感人格":"情绪价值","情绪价值":"非暴力沟通",
+    "非暴力沟通":"空船理论","空船理论":"课题边界感","课题边界感":"课题分离",
+    "课题分离":"讨好型人格","讨好型人格":"依恋类型","依恋类型":"假性亲密",
+    "假性亲密":"情感忽视","情感忽视":"空椅子技术","空椅子技术":"心理防御机制",
+    "心理防御机制":"煤气灯效应","煤气灯效应":"斯德哥尔摩综合征","斯德哥尔摩综合征":"习得性无助",
+    "习得性无助":"损失厌恶","损失厌恶":"沉没成本","沉没成本":"锚定效应",
+    "锚定效应":"登门槛效应","登门槛效应":"罗密欧与朱丽叶效应","罗密欧与朱丽叶效应":"吊桥效应",
+    "吊桥效应":"自我决定论","自我决定论":"幸存者偏差","幸存者偏差":"旁观者效应",
+    "旁观者效应":"聚光灯效应"
   };
+  /* 接在主播刚说的话后面、能直接念出来的开场句 */
+  var OPEN=[
+    "说到「{hook}」，就不得不提另一个词——「{t}」。",
+    "「{hook}」——这几个字背后，其实站着「{t}」。",
+    "刚才聊到「{hook}」，我脑子里立刻蹦出一个词：「{t}」。",
+    "很多人都有过这种时候：「{hook}」。心理学里这叫「{t}」。",
+    "顺着「{hook}」再往下挖一层，就是「{t}」。",
+    "为什么会有「{hook}」？答案就藏在「{t}」里。",
+    "「{hook}」这种感受，其实有个学名，叫「{t}」。",
+    "你发现没有，「{hook}」这件事，对应的正是「{t}」。"
+  ];
+  var OPEN2=[
+    "对方{H}——这是典型的「{t}」。可以这么回：",
+    "抓住对方{H}，这里藏着一个「{t}」。这么回：",
+    "{H}站不住，属于「{t}」。回他：",
+    "对方{H}，典型的「{t}」。直接接："
+  ];
+  var ASKS=[
+    "你有没有过这种时候？评论区扣个1。",
+    "你身边有没有这样的人？打个「有」字。",
+    "你中了几条？打在公屏上。",
+    "说说看，你第一次意识到这事，是什么时候？",
+    "认同的家人，把「认同」两个字打在评论区。",
+    "听到这儿，你第一个想到的是谁？"
+  ];
+  var S={1:{text:"",at:0},2:{text:"",at:0}};
+  var shownAt={},lastPushAt=0,lastTitle="",lastKey="",debounce=null,oi=0,ai=0,aiBusy=false,aiBackoff=0,aiFailShown=false;
+
+  function clean(t){return (""+t).replace(/\s+/g," ").trim()}
+  function hookOf(text){
+    var segs=clean(text).split(/[，。！？、,.!?；;…\n]+/).filter(function(x){return x.trim().length>=2});
+    var h=segs.length?segs[segs.length-1].trim():"";
+    h=h.replace(/^(嗯|啊|呃|那个|就是|然后|所以说|对吧|其实)+/,"").replace(/[「」“”"']/g,"");
+    if(h.length>14)h=h.slice(-14);
+    if(h.length<=5&&/^(我|你|咱们|我们|大家|其实|就是|然后|所以|但是|那|这|对|嗯|呃|好|行)/.test(h))return "";
+    if(/有没有|是不是|对不对|好不好|时候$|吗$|呢$|吧$/.test(h))return "";
+    return h;
+  }
+  function find(lib,t){for(var i=0;i<lib.length;i++)if(lib[i].t===t)return lib[i];return null}
+  function matchConcept(text,tool){
+    var lib=tool===2?window.FALLACY:window.KB,now=Date.now(),tail=text.slice(-90);
+    if(!lib)return null;
+    for(var i=0;i<lib.length;i++){
+      var it=lib[i];
+      if(shownAt[it.t]&&now-shownAt[it.t]<300000)continue;
+      if(tail.indexOf(it.t)>=0)return it;
+    }
+    for(var k=0;k<lib.length;k++){
+      var c=lib[k];
+      if(shownAt[c.t]&&now-shownAt[c.t]<300000)continue;
+      for(var j=0;j<c.k.length;j++){if(tail.indexOf(c.k[j])>=0)return c}
+    }
+    return null;
+  }
+  function bestGuess(text,tool){
+    var lib=tool===2?window.FALLACY:window.KB,now=Date.now(),i,j;
+    if(!lib)return null;
+    var bg={};
+    for(i=0;i<text.length-1;i++){var g=text.substr(i,2);if(/[\u4e00-\u9fa5]{2}/.test(g))bg[g]=1}
+    var best=null,bs=0;
+    for(i=0;i<lib.length;i++){
+      var it=lib[i];
+      if(shownAt[it.t]&&now-shownAt[it.t]<300000)continue;
+      var src=it.t+" "+(it.s||"")+" "+(it.k||[]).join(" ")+" "+it.h;
+      var sc=0;
+      for(j=0;j<src.length-1;j++){if(bg[src.substr(j,2)])sc++}
+      if(sc>bs){bs=sc;best=it}
+    }
+    return (best&&bs>=2)?best:null;
+  }
+  function nextConcept(tool){
+    var lib=tool===2?window.FALLACY:window.KB,now=Date.now();
+    if(!lib)return null;
+    if(tool===1&&lastTitle){
+      var cur=lastTitle;
+      for(var q=0;q<8;q++){
+        var nt=NEXT[cur];if(!nt)break;
+        var nx=find(lib,nt);
+        if(nx&&(!shownAt[nx.t]||now-shownAt[nx.t]>300000))return nx;
+        cur=nt;
+      }
+    }
+    var pool=lib.filter(function(x){return !shownAt[x.t]||now-shownAt[x.t]>300000});
+    if(!pool.length)pool=lib;
+    return pool[Math.floor(Math.random()*pool.length)];
+  }
+
+  /* ── 真正的实时入口：一有识别结果就重新计时，0.55 秒没新话就立刻出卡 ── */
   var _scan=window.scan;
   window.scan=function(text,tool){
-    lastSpeech=Date.now();
+    var t=clean(text);
+    if(t&&(tool===1||tool===2)){
+      S[tool].text=t.length>160?t.slice(-160):t;
+      S[tool].at=Date.now();
+      clearTimeout(debounce);
+      debounce=setTimeout(function(){produce(tool,false)},550);
+    }
     return _scan(text,tool);
   };
+
+  /* ── 卡片计数/去重：所有上屏的卡都在这里登记 ── */
+  var _push=window.pushTip;
+  window.pushTip=function(it,tool,tag){
+    if(tag==="🎙 听到关键词")return;   /* 旧的关键词裸卡不弹，改由 v4 带衔接台词统一出 */
+    lastPushAt=Date.now();
+    if(it.t!=="AI 实时嘴替"){lastTitle=it.t;shownAt[it.t]=Date.now()}
+    _push(it,tool,tag);
+  };
+
+  function produce(tool,rescue){
+    var now=Date.now();
+    if(now-lastPushAt<2200)return;
+    if(tool===1&&aiCfg()&&now>aiBackoff){ if(aiBusy)return; askAI(); return; }
+    var lib=tool===2?window.FALLACY:window.KB;
+    if(!lib||!lib.length)return;
+    var st=S[tool],text=st.text||"";
+    var hook=hookOf(text);if(hook.length<3)hook="";
+    var it=null,said=null;
+    /* ① 主播亲口点名某个概念 → 必须接住这个词（刚弹过同一个就顺着往下一站） */
+    if(text){
+      var tail90=text.slice(-90);
+      for(var q=0;q<lib.length;q++){if(tail90.indexOf(lib[q].t)>=0){said=lib[q];break}}
+    }
+    if(said){
+      if(said.t!==lastTitle||now-(shownAt[said.t]||0)>30000){it=said}
+      else{it=nextConcept(tool)}     /* 刚弹过同一个词就顺着它往下一站 */
+    }else if(text){
+      it=matchConcept(text,tool);if(!it)it=bestGuess(text,tool);
+      if(!it)it=nextConcept(tool);
+    }else{it=nextConcept(tool)}
+    if(!it)return;
+    if(shownAt[it.t]&&now-shownAt[it.t]<180000){var nx=nextConcept(tool);if(nx)it=nx}
+    var key=it.t+"|"+hook;
+    if(key===lastKey&&now-lastPushAt<15000){var nx2=nextConcept(tool);if(nx2){it=nx2;key=it.t+"|"+hook}}
+    if(key===lastKey&&now-lastPushAt<4000)return;
+    lastKey=key;
+
+    var say="",ask="";
+    if(tool===2){
+      var o2=OPEN2[oi++%OPEN2.length];
+      say=o2.replace(/\{H\}/g,hook?("「"+hook+"」"):"刚才那句话").replace(/\{t\}/g,it.t)+" "+it.h;
+    }else{
+      if(said&&it!==said){
+        say="「"+said.t+"」这个词，咱们再多说一层——顺着它往下，就是「"+it.t+"」。 "+it.h;
+      }else if(hook&&hook.indexOf(it.t)>=0){
+        say="「"+it.t+"」——这个词，我一句话给你讲透。 "+it.h;              /* 主播自己点到了这个词 */
+      }else if(hook&&!rescue){
+        say=OPEN[oi++%OPEN.length].replace(/\{hook\}/g,hook).replace(/\{t\}/g,it.t)+" "+it.h;
+      }else if(lastTitle&&lastTitle!==it.t){
+        say="刚才说到「"+lastTitle+"」，顺着这个再往下说——「"+it.t+"」。 "+it.h;  /* 主播停顿了，替他把话递下去 */
+      }else{
+        say="咱们从今天最扎心的一个词说起——「"+it.t+"」。 "+it.h;
+      }
+      if(Math.random()<0.8){ask=ASKS[ai++%ASKS.length];say+=" "+ask}
+    }
+    var tag;
+    if(lastPushAt===0)tag="🚀 开场口播";
+    else if(tool===2)tag="⚡ 实时反驳";
+    else tag=rescue?"🧷 递话补位":"⚡ 实时接话";
+    window.pushTip({t:it.t,s:it.s,h:say,k:it.k},tool,tag);
+  }
+
+  /* ── 心跳：说话时每 2.6 秒续一张，停顿超过 4 秒每 5 秒递一句，绝不停在那儿 ── */
   setInterval(function(){
     if(window.recOn!==true)return;
-    var now=Date.now();
-    if(now-lastSpeech>9000)return;      /* 超过9秒没人说话，不推（避免冷场刷屏） */
-    if(now-lastCard<4500)return;        /* 卡片最小间隔 4.5 秒 */
-    var lib=(typeof KB!=="undefined")?KB:window.KB;
-    if(!lib)return;
-    var pool=lib.filter(function(it){return !shownAt[it.t]||now-shownAt[it.t]>12*60000});
-    if(!pool.length)pool=lib;
-    var it=pool[Math.floor(Math.random()*pool.length)];
-    var tool=(window.curTool===2)?2:1;
-    window.pushTip(it,tool,"💡 思路延伸");
-  },1000);
+    var tool=(window.curTool===2)?2:1,st=S[tool],now=Date.now();
+    if(tool===2&&!st.at)return;
+    if(now-st.at<4000){
+      if(now-lastPushAt>=2600)produce(tool,false);
+    }else{
+      if(now-lastPushAt>=5200)produce(tool,true);
+    }
+  },700);
+
+  /* ── 可选：填了 DeepSeek Key → 真正听懂你在说什么再往下接 ── */
+  function aiCfg(){
+    var k=document.getElementById("aiKey");
+    if(!k||!k.value.trim()||k.value.trim().length<12)return null;
+    var u=(document.getElementById("aiUrl")||{}).value||"";
+    var m=(document.getElementById("aiModel")||{}).value||"";
+    return {key:k.value.trim(),url:u.trim()||"https://api.deepseek.com/chat/completions",model:m.trim()||"deepseek-chat"};
+  }
+  function askAI(){
+    var cfg=aiCfg();if(!cfg)return;
+    if(aiBusy)return;aiBusy=true;
+    var ctl=("AbortController" in window)?new AbortController():null;
+    var tmo=setTimeout(function(){if(ctl)try{ctl.abort()}catch(e){}},9000);
+    var sys="你是情感心理直播间的口播嘴替。主播正在直播，请你顺着主播最后说的意思，写出主播接下来可以直接照念的3句话：口语、短句、连贯、有钩子，像主播本人在说话。可以自然带出心理学概念，但必须从主播刚才的话头接上去。只输出台词本身，不要序号、不要解释、不要引号、不要提'主播'两个字。";
+    var usr="主播刚才说：\n"+(S[1].text||"")+"\n\n请写主播接下来可以直接念的3句话：";
+    fetch(cfg.url,{method:"POST",signal:ctl?ctl.signal:undefined,headers:{"Content-Type":"application/json","Authorization":"Bearer "+cfg.key},body:JSON.stringify({model:cfg.model,temperature:0.9,max_tokens:260,messages:[{role:"system",content:sys},{role:"user",content:usr}]})})
+    .then(function(r){return r.json()})
+    .then(function(j){
+      clearTimeout(tmo);aiBusy=false;
+      var txt=((j&&j.choices&&j.choices[0]&&j.choices[0].message&&j.choices[0].message.content)||"").replace(/^[\s"“]+|[\s"”]+$/g,"").trim();
+      if(!txt)throw new Error("empty");
+      window.pushTip({t:"AI 实时嘴替",s:"顺着你刚说的",h:txt},1,(lastPushAt===0)?"🚀 开场口播":"⚡ 实时接话");
+    })
+    .catch(function(){
+      clearTimeout(tmo);aiBusy=false;aiBackoff=Date.now()+60000;
+      if(!aiFailShown){aiFailShown=true;var b=document.getElementById("compatBanner");if(!b){b=document.createElement("div");b.id="compatBanner";document.body.appendChild(b)}b.innerHTML="AI 接口调用失败（Key/网络/跨域），已自动切回本地实时接话";b.style.display="block";setTimeout(function(){b.style.display="none"},6000)}
+      produce(1,false);
+    });
+  }
+
+  window.addEventListener("load",function(){
+    var p=document.getElementById("aiPanel");
+    if(p){
+      var u=document.getElementById("aiUrl"),k=document.getElementById("aiKey"),m=document.getElementById("aiModel");
+      try{
+        if(localStorage.getItem("zb_ai_url"))u.value=localStorage.getItem("zb_ai_url");
+        if(localStorage.getItem("zb_ai_key"))k.value=localStorage.getItem("zb_ai_key");
+        if(localStorage.getItem("zb_ai_model"))m.value=localStorage.getItem("zb_ai_model");
+      }catch(e){}
+      [[u,"zb_ai_url"],[k,"zb_ai_key"],[m,"zb_ai_model"]].forEach(function(a){
+        a[0].addEventListener("input",function(){try{localStorage.setItem(a[1],a[0].value)}catch(e){}});
+      });
+      u.placeholder="API地址（默认 https://api.deepseek.com/chat/completions）";
+      k.placeholder="API Key（填了开启 AI 实时嘴替，更懂你说的）";
+      m.placeholder="模型（默认 deepseek-chat）";
+      var hint=document.createElement("div");
+      hint.style.cssText="font-size:11.5px;color:#7f88ad;line-height:1.6;margin-top:2px";
+      hint.innerHTML="💡 不填 Key＝本地实时接话（听你刚说的词，立刻接下一句）；填了 Key＝AI 实时嘴替（真听懂你说了什么再往下接）。Key 只存在本机浏览器。";
+      p.appendChild(hint);
+    }
+  });
 })();
 </script>
+<style>
+.tip:first-child{border-color:rgba(125,243,255,.55);box-shadow:0 10px 34px rgba(95,243,255,.16)}
+.tip.debate:first-child{border-color:rgba(255,95,210,.5);box-shadow:0 10px 34px rgba(255,95,210,.14)}
+.tip:first-child .say{font-size:16.5px}
+</style>
 </body>
 </html>
