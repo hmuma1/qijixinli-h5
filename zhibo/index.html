@@ -455,5 +455,35 @@ window.addEventListener("load",function(){
   });
 })();
 </script>
+<script>
+/* ═══════ v3.0 实时发散引擎：只要还在说话，每隔几秒自动推新卡，不让场子尬住 ═══════ */
+(function(){
+  var shownAt={},lastCard=0,lastSpeech=0;
+  var _push=window.pushTip;
+  window.pushTip=function(it,tool,tag){
+    _push(it,tool,tag);
+    lastCard=Date.now();
+    shownAt[it.t]=Date.now();
+  };
+  var _scan=window.scan;
+  window.scan=function(text,tool){
+    lastSpeech=Date.now();
+    return _scan(text,tool);
+  };
+  setInterval(function(){
+    if(window.recOn!==true)return;
+    var now=Date.now();
+    if(now-lastSpeech>9000)return;      /* 超过9秒没人说话，不推（避免冷场刷屏） */
+    if(now-lastCard<4500)return;        /* 卡片最小间隔 4.5 秒 */
+    var lib=(typeof KB!=="undefined")?KB:window.KB;
+    if(!lib)return;
+    var pool=lib.filter(function(it){return !shownAt[it.t]||now-shownAt[it.t]>12*60000});
+    if(!pool.length)pool=lib;
+    var it=pool[Math.floor(Math.random()*pool.length)];
+    var tool=(window.curTool===2)?2:1;
+    window.pushTip(it,tool,"💡 思路延伸");
+  },1000);
+})();
+</script>
 </body>
 </html>
