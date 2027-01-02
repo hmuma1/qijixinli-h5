@@ -407,5 +407,28 @@ window.addEventListener("load",function(){
   .tip .say{font-size:14.5px}
 }
 </style>
+<script>
+/* ═══════ v2.4 语音死路自诊断：开始收听 12 秒无任何结果就摊牌 ═══════ */
+(function(){
+  function tip(msg){
+    var b=document.getElementById("compatBanner");
+    if(!b){b=document.createElement("div");b.id="compatBanner";document.body.appendChild(b)}
+    b.innerHTML=msg;b.style.display="block";
+    b.style.top="auto";b.style.bottom="150px";
+  }
+  var results=0,t0=0,warned=false;
+  var _scan=window.scan;
+  window.scan=function(text,tool){results++;return _scan(text,tool)};
+  setInterval(function(){
+    if(window.recOn===true){
+      if(!t0)t0=Date.now();
+      if(!warned&&results===0&&Date.now()-t0>12000){
+        warned=true;
+        tip("⚠ 语音已开 12 秒，一条识别结果都没回来<br>这个浏览器的语音服务在国内连不上（走的是 Google 服务器）<br><b>真正能用的三条路：① 换 Edge 浏览器打开（走微软服务器，国内通）② 下面输入框打字出卡 ③ 告诉我，我接讯飞语音</b>");
+      }
+    }else{t0=0;results=0;warned=false}
+  },1000);
+})();
+</script>
 </body>
 </html>
