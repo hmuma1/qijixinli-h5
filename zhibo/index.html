@@ -89,7 +89,7 @@ h1{font-size:30px;text-align:center;padding:14px 0 4px;font-weight:800;letter-sp
   <div class="topbar"><button class="back" onclick="stopRec();go('home')">←</button><button class="mic" id="mic1" onclick="toggleRec(1)">🎤 开启嘴替（开始听我讲）</button></div>
   <input class="topic" id="topic1" placeholder="今天想聊的话题（可选，如：分手后放不下）">
   <div class="caption" id="cap1">未开始 · 点击上方按钮，我用浏览器语音识别实时听你讲课内容</div>
-  <div id="aiPanel"><input id="aiUrl" placeholder="API地址（默认DeepSeek）"><input id="aiKey" placeholder="API Key（留空则用内置知识库）"><input id="aiModel" placeholder="模型名（默认deepseek-chat）"></div>
+  <div id="aiPanel"><input id="aiUrl" placeholder="API地址（默认DeepSeek）"><input id="aiKey" placeholder="API Key（留空则用内置知识库）"><input id="aiModel" placeholder="模型名（默认deepseek-v4-flash）"></div>
   <div id="tips1"></div>
   <div class="badge">
     <button class="sbtn" onclick="seedTopic(1)">🎯 按话题出3条</button>
@@ -498,7 +498,7 @@ window.addEventListener("load",function(){
     "听到这儿，你第一个想到的是谁？"
   ];
   var S={1:{text:"",at:0},2:{text:"",at:0}};
-  var shownAt={},lastPushAt=0,lastTitle="",lastKey="",debounce=null,oi=0,ai=0,aiBusy=false,aiBackoff=0,aiFailShown=false;
+  var shownAt={},lastPushAt=0,lastTitle="",lastKey="",debounce=null,oi=0,ai=0,aiBusy=false,aiBackoff=0,aiFailShown=false,aiLastAt=0,aiN=0;
 
   function clean(t){return (""+t).replace(/\s+/g," ").trim()}
   function hookOf(text){
@@ -584,7 +584,7 @@ window.addEventListener("load",function(){
   function produce(tool,rescue){
     var now=Date.now();
     if(now-lastPushAt<2200)return;
-    if(tool===1&&aiCfg()&&now>aiBackoff){ if(aiBusy)return; askAI(); return; }
+    if(tool===1&&aiCfg()&&now>aiBackoff&&now-aiLastAt>=4500){ if(aiBusy)return; askAI(); return; }  /* AI 最多 4.5 秒调一次，其余交给免费的本地引擎 */
     var lib=tool===2?window.FALLACY:window.KB;
     if(!lib||!lib.length)return;
     var st=S[tool],text=st.text||"";
@@ -652,22 +652,22 @@ window.addEventListener("load",function(){
     if(!k||!k.value.trim()||k.value.trim().length<12)return null;
     var u=(document.getElementById("aiUrl")||{}).value||"";
     var m=(document.getElementById("aiModel")||{}).value||"";
-    return {key:k.value.trim(),url:u.trim()||"https://api.deepseek.com/chat/completions",model:m.trim()||"deepseek-chat"};
+    return {key:k.value.trim(),url:u.trim()||"https://api.deepseek.com/chat/completions",model:m.trim()||"deepseek-v4-flash"};
   }
   function askAI(){
     var cfg=aiCfg();if(!cfg)return;
-    if(aiBusy)return;aiBusy=true;
+    if(aiBusy)return;aiBusy=true;aiLastAt=Date.now();
     var ctl=("AbortController" in window)?new AbortController():null;
     var tmo=setTimeout(function(){if(ctl)try{ctl.abort()}catch(e){}},9000);
     var sys="你是情感心理直播间的口播嘴替。主播正在直播，请你顺着主播最后说的意思，写出主播接下来可以直接照念的3句话：口语、短句、连贯、有钩子，像主播本人在说话。可以自然带出心理学概念，但必须从主播刚才的话头接上去。只输出台词本身，不要序号、不要解释、不要引号、不要提'主播'两个字。";
     var usr="主播刚才说：\n"+(S[1].text||"")+"\n\n请写主播接下来可以直接念的3句话：";
-    fetch(cfg.url,{method:"POST",signal:ctl?ctl.signal:undefined,headers:{"Content-Type":"application/json","Authorization":"Bearer "+cfg.key},body:JSON.stringify({model:cfg.model,temperature:0.9,max_tokens:260,messages:[{role:"system",content:sys},{role:"user",content:usr}]})})
+    fetch(cfg.url,{method:"POST",signal:ctl?ctl.signal:undefined,headers:{"Content-Type":"application/json","Authorization":"Bearer "+cfg.key},body:JSON.stringify({model:cfg.model,temperature:0.9,max_tokens:200,messages:[{role:"system",content:sys},{role:"user",content:usr}]})})
     .then(function(r){return r.json()})
     .then(function(j){
       clearTimeout(tmo);aiBusy=false;
       var txt=((j&&j.choices&&j.choices[0]&&j.choices[0].message&&j.choices[0].message.content)||"").replace(/^[\s"“]+|[\s"”]+$/g,"").trim();
       if(!txt)throw new Error("empty");
-      window.pushTip({t:"AI 实时嘴替",s:"顺着你刚说的",h:txt},1,(lastPushAt===0)?"🚀 开场口播":"⚡ 实时接话");
+      aiN++;window.pushTip({t:"AI 实时嘴替",s:"顺着你刚说的 · 第"+aiN+"条",h:txt},1,(lastPushAt===0)?"🚀 开场口播":"⚡ AI 实时接话");
     })
     .catch(function(){
       clearTimeout(tmo);aiBusy=false;aiBackoff=Date.now()+60000;
@@ -690,10 +690,10 @@ window.addEventListener("load",function(){
       });
       u.placeholder="API地址（默认 https://api.deepseek.com/chat/completions）";
       k.placeholder="API Key（填了开启 AI 实时嘴替，更懂你说的）";
-      m.placeholder="模型（默认 deepseek-chat）";
+      m.placeholder="模型（默认 deepseek-v4-flash）";
       var hint=document.createElement("div");
       hint.style.cssText="font-size:11.5px;color:#7f88ad;line-height:1.6;margin-top:2px";
-      hint.innerHTML="💡 不填 Key＝本地实时接话（听你刚说的词，立刻接下一句）；填了 Key＝AI 实时嘴替（真听懂你说了什么再往下接）。Key 只存在本机浏览器。";
+      hint.innerHTML="💡 不填 Key＝本地实时接话，完全免费、随时可用；填了 Key＝额外叠加 AI 嘴替（真听懂你说了什么再往下接）。<br>AI 最多 4.5 秒调一次（其余由免费本地引擎补位），每次约 300–400 tokens，按 deepseek-v4-flash 价折算约 1 分钱/分钟级别；不填就不花钱。Key 只存你这台电脑的浏览器里。";
       p.appendChild(hint);
     }
   });
